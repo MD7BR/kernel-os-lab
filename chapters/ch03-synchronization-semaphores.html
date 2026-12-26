@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-battle="0" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPCS 361 · 03 — تزامن العمليات والسيمافور (Semaphores)</title>
+  <link rel="icon" type="image/jpeg" href="../assets/logo-mark.jpg" />
+  <link rel="stylesheet" href="../os-kernel.css" />
+  <style>
+    .ux-hint-bar {
+      padding: 9px 14px;
+      background: var(--cyan-soft);
+      border-bottom: 1px solid var(--border-strong);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .sem-meters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+      font-family: var(--font-mono);
+    }
+    .sem-meter {
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      text-align: center;
+    }
+    .sem-meter span { display: block; font-size: 0.74rem; color: var(--ink-dim); }
+    .sem-meter strong { font-size: 1.35rem; color: var(--green-ink); }
+    .sem-meter.is-neg { border-color: var(--red); background: var(--red-soft); }
+    .sem-meter.is-neg strong { color: var(--red-ink); }
+  </style>
+</head>
+<body data-chapter="ch03">
+
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="kernel-mark"><img src="../assets/logo-mark.jpg" alt="OS 361" /></span>
+      <span class="topbar-title">
+        <span class="ar-only">الفصل 03 · تزامن العمليات والسيمافور</span>
+        <span class="en-only">Ch 03 · Process Synchronization &amp; Semaphores</span>
+      </span>
+    </a>
+    <div class="topbar-controls">
+      <div class="seg-group" role="group" aria-label="Language and study mode">
+        <button type="button" class="seg-btn" data-mode="ar" aria-pressed="true">عربي</button>
+        <button type="button" class="seg-btn" data-mode="en" aria-pressed="false">English</button>
+        <button type="button" class="seg-btn" data-mode="battle" aria-pressed="false">الزبدة</button>
+      </div>
+      <button type="button" class="icon-btn" data-open-cheat aria-label="Open OS Formula Sheet">
+        <span class="ar-only">📐 القوانين</span>
+        <span class="en-only">📐 Formulas</span>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"><span class="ar-only">☀️ ورقة مواصفات</span><span class="en-only">☀️ Spec Sheet</span></button>
+    </div>
+  </header>
+
+  <nav class="chapter-rail" aria-label="Course chapters">
+    <a class="rail-link" href="../index.html"><span class="ar-only">← فهرس المادة</span><span class="en-only">← Course Map</span></a>
+    <a class="rail-link" href="ch01-os-intro-processes.html">01 · <bdi dir="ltr">Intro &amp; Procs</bdi></a>
+    <a class="rail-link" href="ch02-cpu-scheduling.html">02 · <bdi dir="ltr">CPU Sched</bdi></a>
+    <a class="rail-link is-active" href="ch03-synchronization-semaphores.html">03 · <bdi dir="ltr">Sync &amp; Sem</bdi></a>
+    <a class="rail-link" href="ch04-deadlocks-bankers.html">04 · <bdi dir="ltr">Deadlocks ★</bdi></a>
+    <a class="rail-link" href="ch05-main-memory-paging.html">05 · <bdi dir="ltr">Memory &amp; TLB ★</bdi></a>
+    <a class="rail-link" href="ch06-virtual-memory.html">06 · <bdi dir="ltr">Virtual Mem ★</bdi></a>
+    <a class="rail-link" href="ch07-mass-storage-disk.html">07 · <bdi dir="ltr">Disk Sched ★</bdi></a>
+    <a class="rail-link" href="ch08-files-io-security.html">08 · <bdi dir="ltr">Files / I/O / Sec ★</bdi></a>
+    <a class="rail-link is-exam" href="exam-simulator.html"><span class="ar-only">محاكي الاختبار</span><span class="en-only">Exam Sim</span></a>
+  </nav>
+
+  <main class="os-wrap">
+    <div class="battle-banner" role="status">
+      <span>⚡ وضع الزبدة شغال — تشوف بس شروط القسم الحرج، قوانين السيمافور، والمحاكي التفاعلي. اضغط <kbd>L</kbd> للتبديل.</span>
+    </div>
+
+    <section class="spec-hero">
+      <div class="reg-bar">
+        <span>CPCS 361 · CHAPTER 03 · DECKS 09–12 (679 SLIDES)</span>
+        <span class="state-pill is-amber">MIDTERM BRIDGE → FINAL CORE</span>
+      </div>
+      <div class="hero-body">
+        <div class="reg-code-box">
+          <span>CH</span>
+          <strong>03</strong>
+        </div>
+        <div>
+          <h1>
+            <span class="ar-only">تزامن العمليات، القسم الحرج (<bdi dir="ltr">Critical Section</bdi>)، والسيمافور (<bdi dir="ltr">Semaphores</bdi>)</span>
+            <span class="en-only">Process Synchronization, Critical Section &amp; Classical Semaphore Problems</span>
+          </h1>
+          <p class="hero-lead prose-long">
+            <span class="ar-only">
+              لما عمليتين يعدّلون نفس المتغير المشترك بنفس اللحظة تصير <strong><bdi dir="ltr">Race Condition</bdi></strong>! هنا تفهم شروط القسم الحرج الثلاثة، حل بيترسون، تعليمات العتاد الذرية، كيف يشتغل السيمافور (<bdi dir="ltr">wait / signal</bdi>) بدون انتظار نشط، والمشاكل الكلاسيكية الثلاث (<bdi dir="ltr">Producer-Consumer / Readers-Writers / Dining Philosophers</bdi>).
+            </span>
+            <span class="en-only">
+              When concurrent processes modify shared data without coordination, a Race Condition corrupts state. Master the 3 Critical Section requirements, Peterson's Solution, atomic hardware instructions, blocking Semaphores (wait/signal), and the 3 classical synchronization problems.
+            </span>
+          </p>
+        </div>
+      </div>
+      <div class="spec-grid-4">
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">شروط القسم الحرج</span><span class="en-only">3 CS Criteria</span></div>
+          <div class="spec-val"><code>Mutual Ex · Progress · Bounded</code></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">عمليات السيمافور</span><span class="en-only">Semaphore Ops</span></div>
+          <div class="spec-val"><code>wait(S) [P] · signal(S) [V]</code></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">القيمة السالبة</span><span class="en-only">Negative S.value</span></div>
+          <div class="spec-val"><code>|S| = # blocked processes</code></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">إتقان الفصل</span><span class="en-only">Chapter Mastery</span></div>
+          <div class="mastery-row" style="margin-top:4px;">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch03"></div></div>
+            <span data-mastery-text="ch03">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 01: RACE CONDITION, 3 CS CRITERIA, PETERSON & HW -->
+    <section class="sec-card" id="sec-cs">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">01</span>
+          <h2>
+            <span class="ar-only"><bdi dir="ltr">Race Condition</bdi>، شروط القسم الحرج الثلاثة، بيترسون، وتعليمات العتاد</span>
+            <span class="en-only">Race Condition, 3 Critical Section Requirements, Peterson's &amp; HW Atomics</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="sub-card">
+          <h3><span class="ar-only">1. الإقصاء المتبادل (<bdi dir="ltr">Mutual Exclusion</bdi>)</span><span class="en-only">1. Mutual Exclusion</span></h3>
+          <p style="margin:0; font-size:0.9rem;"><span class="ar-only">إذا كانت عملية <code>Pi</code> داخل القسم الحرج (<bdi dir="ltr">CS</bdi>)، ممنوع أي عملية ثانية تدخل قسمها الحرج بنفس الوقت.</span><span class="en-only">If process <code>Pi</code> is executing in its critical section, NO other process can execute in its CS.</span></p>
+        </div>
+        <div class="sub-card">
+          <h3><span class="ar-only">2. التقدم (<bdi dir="ltr">Progress</bdi>)</span><span class="en-only">2. Progress</span></h3>
+          <p style="margin:0; font-size:0.9rem;"><span class="ar-only">إذا ما فيه أحد داخل الـ <bdi dir="ltr">CS</bdi> وفيه عمليات تبي تدخل، بس العمليات اللي تبي تدخل هي اللي تشارك بالاختيار، ولا يتأجل القرار للأبد.</span><span class="en-only">If no process is in CS and some wish to enter, selection cannot be postponed indefinitely.</span></p>
+        </div>
+        <div class="sub-card">
+          <h3><span class="ar-only">3. الانتظار المحدود (<bdi dir="ltr">Bounded Waiting</bdi>)</span><span class="en-only">3. Bounded Waiting</span></h3>
+          <p style="margin:0; font-size:0.9rem;"><span class="ar-only">فيه حد أقصى لعدد المرات اللي يدخل فيها غيرك بعد ما تطلب الدخول للـ <bdi dir="ltr">CS</bdi> (يمنع التجويع <bdi dir="ltr">Starvation</bdi>).</span><span class="en-only">A bound exists on how many times other processes may enter CS after a process requests entry (no starvation).</span></p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="sub-card">
+          <h3><span class="ar-only">حل بيترسون (<bdi dir="ltr">Peterson's Solution</bdi> — عمليتين فقط)</span><span class="en-only">Peterson's Solution (2 Processes)</span></h3>
+          <pre><code>flag[i] = true;
+turn = j;
+while (flag[j] &amp;&amp; turn == j) ; // busy wait
+/* critical section */
+flag[i] = false;</code></pre>
+          <p style="margin:6px 0 0; font-size:0.86rem; color:var(--ink-muted);"><span class="ar-only">يحقق الشروط الثلاثة كلها (على معمارية تقليدية)، لكنه يستخدم <code>Busy Waiting</code> ومقتصر على عمليتين.</span><span class="en-only">Satisfies all 3 CS criteria on classic architectures, but uses busy waiting and only supports 2 processes.</span></p>
+        </div>
+        <div class="sub-card">
+          <h3><span class="ar-only">تعليمات العتاد الذرية (<bdi dir="ltr">TestAndSet / CompareAndSwap</bdi>)</span><span class="en-only">Hardware Atomic Instructions</span></h3>
+          <ul>
+            <li><span class="ar-only"><strong><code>TestAndSet(&amp;lock)</code>:</strong> تقرأ القيمة القديمة وتضبطها <code>true</code> في <strong>خطوة ذرية واحدة غير قابلة للمقاطعة</strong>.</span><span class="en-only"><strong><code>TestAndSet(&amp;lock)</code>:</strong> atomically reads old value and sets it to <code>true</code>.</span></li>
+            <li><span class="ar-only"><strong><code>CompareAndSwap(&amp;val, exp, new)</code>:</strong> تبدّل القيمة فقط إذا طابقت <code>expected</code> ذريا.</span><span class="en-only"><strong><code>CompareAndSwap</code>:</strong> atomically swaps only if current value equals expected.</span></li>
+            <li><span class="ar-only"><strong><code>Mutex Lock</code>:</strong> يستخدم <code>acquire()</code> و <code>release()</code>؛ نسخة الانتظار النشط تسمى <strong><bdi dir="ltr">Spinlock</bdi></strong> (ممتاز للأقفال القصيرة على متعدد الأنوية لأنه ما يسوي <bdi dir="ltr">Context Switch</bdi>).</span><span class="en-only"><strong>Mutex Spinlock:</strong> busy-waits in <code>acquire()</code> — great for short locks on multiprocessors (no context switch).</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 02: INTERACTIVE SEMAPHORE EXECUTION TRACER -->
+    <section class="sec-card" id="sec-sem-sim">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">02</span>
+          <h2>
+            <span class="ar-only">محاكي السيمافور التفاعلي (<bdi dir="ltr">Blocking Semaphore &amp; P-C Deadlock Tracer</bdi>)</span>
+            <span class="en-only">Interactive Blocking Semaphore &amp; Producer-Consumer Tracer</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="sim-shell" id="sim-sem">
+        <div class="sim-toolbar">
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" id="sem-mode-demo" aria-pressed="true"><span class="ar-only">ورّني أول</span><span class="en-only">Watch Demo</span></button>
+            <button type="button" class="btn" id="sem-mode-diy" aria-pressed="false"><span class="ar-only">جرّب بيدك</span><span class="en-only">Run Yourself</span></button>
+          </div>
+          <div class="sim-btn-row" id="sem-demo-ctrls">
+            <button type="button" class="btn btn-primary" id="sem-wait-btn">wait(S) [P]</button>
+            <button type="button" class="btn btn-cyan" id="sem-sig-btn">signal(S) [V]</button>
+            <button type="button" class="btn btn-danger" id="sem-init-btn"><span class="ar-only">تغيير S ابتدائي (1/2/3)</span><span class="en-only">Cycle Init S (1/2/3)</span></button>
+            <button type="button" class="btn" id="sem-reset-btn"><span class="ar-only">إعادة</span><span class="en-only">Reset</span></button>
+          </div>
+          <div class="sim-btn-row">
+            <button type="button" class="btn" id="sem-rand-btn">🎲 <span class="ar-only">تحدي عشوائي</span><span class="en-only">Random Drill</span></button>
+          </div>
+        </div>
+
+        <div class="ux-hint-bar" id="sem-ux-bar"></div>
+
+        <div class="sim-stage">
+          <div class="sem-meters" id="sem-meters"></div>
+          <svg id="sem-svg" class="sim-canvas" viewBox="0 0 720 190" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="sim-btn-row" id="sem-diy-bar" hidden style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);"></div>
+        </div>
+        <div class="sim-log" id="sem-log"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: CLASSICAL SYNCHRONIZATION PROBLEMS -->
+    <section class="sec-card" id="sec-classical">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">03</span>
+          <h2>
+            <span class="ar-only">المشاكل الكلاسيكية الثلاث بالسيمافور (<bdi dir="ltr">P-C · R-W · Dining Philosophers</bdi>)</span>
+            <span class="en-only">The 3 Classical Synchronization Problems</span>
+          </h2>
+        </div>
+      </div>
+
+      <table class="swiss-table">
+        <thead>
+          <tr>
+            <th><span class="ar-only">المشكلة</span><span class="en-only">Problem</span></th>
+            <th><span class="ar-only">السيمافورات الأولية</span><span class="en-only">Initial Semaphores</span></th>
+            <th><span class="ar-only">ترتيب التنفيذ الصحيح وفخ الاختبار</span><span class="en-only">Correct Order &amp; Exam Trap</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Bounded-Buffer (Producer-Consumer)</strong></td>
+            <td><code>mutex = 1</code>, <code>empty = n</code>, <code>full = 0</code></td>
+            <td><span class="ar-only">المنتج: <code>wait(empty)</code> ثم <code>wait(mutex)</code> ← إضافة ← <code>signal(mutex)</code> ثم <code>signal(full)</code>. <strong>فخ:</strong> عكس <code>wait(mutex)</code> قبل <code>wait(empty)</code> يسبب <strong>Deadlock</strong>!</span><span class="en-only">Producer: <code>wait(empty)</code> BEFORE <code>wait(mutex)</code>! Swapping them causes <strong>Deadlock</strong> when buffer is full!</span></td>
+          </tr>
+          <tr>
+            <td><strong>Readers-Writers</strong></td>
+            <td><code>rw_mutex = 1</code>, <code>mutex = 1</code>, <code>read_count = 0</code></td>
+            <td><span class="ar-only">أول قارئ (<code>read_count == 1</code>) يسوي <code>wait(rw_mutex)</code>؛ آخر قارئ (<code>read_count == 0</code>) يسوي <code>signal(rw_mutex)</code>. <strong>فخ:</strong> الكتّاب ممكن يتجوعون (<bdi dir="ltr">Writer Starvation</bdi>)!</span><span class="en-only">First reader locks <code>rw_mutex</code>; last reader releases it. Multiple readers run concurrently, risking <strong>Writer Starvation</strong>.</span></td>
+          </tr>
+          <tr>
+            <td><strong>Dining Philosophers</strong></td>
+            <td><code>chopstick[5] = {1,1,1,1,1}</code></td>
+            <td><span class="ar-only">لو الـ 5 مسكوا الشوكة اليسار بنفس اللحظة يصير <strong>Deadlock</strong>! الحلول: (1) إدخال 4 فلاسفة كحد أقصى، (2) التقاط الشوكتين معا داخل CS، (3) حل غير متماثل (الفردي يسار ثم يمين، والزوجي يمين ثم يسار).</span><span class="en-only">Deadlock if all 5 grab left chopstick simultaneously! Fixes: max 4 seated, atomic dual pickup, or asymmetric odd/even pickup order.</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Silberschatz Dining Philosophers 5-Seat Table & Mutex vs Blocking Semaphore SVG -->
+      <div style="overflow-x:auto; direction:ltr; margin-top:14px;">
+        <svg viewBox="0 0 740 198" xmlns="http://www.w3.org/2000/svg" style="width:100%; max-width:740px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <rect x="4" y="4" width="732" height="190" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <!-- Left: Dining Philosophers 5-seat circular table -->
+          <text x="195" y="23" text-anchor="middle" fill="var(--red-ink)" font-size="10.5" font-weight="800">DINING PHILOSOPHERS (5 SEATS + 5 CHOPSTICKS)</text>
+          <circle cx="195" cy="112" r="42" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="1.8"/>
+          <text x="195" y="116" text-anchor="middle" fill="var(--amber-ink)" font-size="9.5" font-weight="700">RICE BOWL</text>
+          <!-- 5 Philosophers -->
+          <circle cx="195" cy="48" r="15" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="195" y="52" text-anchor="middle" fill="var(--ink)" font-size="9.5" font-weight="700">P0</text>
+          <circle cx="256" cy="92" r="15" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="256" y="96" text-anchor="middle" fill="var(--ink)" font-size="9.5" font-weight="700">P1</text>
+          <circle cx="233" cy="162" r="15" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="233" y="166" text-anchor="middle" fill="var(--ink)" font-size="9.5" font-weight="700">P2</text>
+          <circle cx="157" cy="162" r="15" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="157" y="166" text-anchor="middle" fill="var(--ink)" font-size="9.5" font-weight="700">P3</text>
+          <circle cx="134" cy="92" r="15" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="134" y="96" text-anchor="middle" fill="var(--ink)" font-size="9.5" font-weight="700">P4</text>
+          <!-- 5 Chopsticks -->
+          <text x="234" y="66" fill="var(--red-ink)" font-size="9" font-weight="700">C0</text>
+          <text x="254" y="132" fill="var(--red-ink)" font-size="9" font-weight="700">C1</text>
+          <text x="195" y="176" text-anchor="middle" fill="var(--red-ink)" font-size="9" font-weight="700">C2</text>
+          <text x="122" y="132" fill="var(--red-ink)" font-size="9" font-weight="700">C3</text>
+          <text x="148" y="66" fill="var(--red-ink)" font-size="9" font-weight="700">C4</text>
+          <!-- Right: Spinlock vs Blocking Semaphore -->
+          <line x1="360" y1="18" x2="360" y2="180" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+          <text x="548" y="23" text-anchor="middle" fill="var(--green-ink)" font-size="10.5" font-weight="800">SPINLOCK vs BLOCKING SEMAPHORE QUEUE</text>
+          <rect x="384" y="40" width="328" height="54" rx="4" fill="var(--bg-card)" stroke="var(--red)" stroke-width="1.6"/>
+          <text x="548" y="60" text-anchor="middle" fill="var(--red-ink)" font-size="10" font-weight="700">Busy-Wait Spinlock: while (S &lt;= 0);</text>
+          <text x="548" y="80" text-anchor="middle" fill="var(--ink-muted)" font-size="9">Wastes CPU cycles spinning (good only for short locks on multicore)</text>
+          <rect x="384" y="110" width="328" height="68" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="1.8"/>
+          <text x="548" y="130" text-anchor="middle" fill="var(--green-ink)" font-size="10" font-weight="700">Blocking Semaphore: S.value-- ; if (S.value &lt; 0) block()</text>
+          <text x="548" y="149" text-anchor="middle" fill="var(--ink)" font-size="9">Process sleeps in S.list Wait Queue → Zero CPU waste!</text>
+          <text x="548" y="167" text-anchor="middle" fill="var(--cyan-ink)" font-size="9">signal(S): S.value++ ; if (S.value &lt;= 0) wakeup(P)</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 04: SINGLE-SLIDE TRAPS -->
+    <section class="sec-card" id="sec-traps">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num is-trap">TRAPS</span>
+          <h2><span class="ar-only">فخاخ الشريحة الواحدة وحواشي السلايدات</span><span class="en-only">Single-Slide Traps &amp; Exam Footnotes</span></h2>
+        </div>
+      </div>
+
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 1 — معنى القيمة السالبة في <bdi dir="ltr">Blocking Semaphore</bdi>:</span><span class="en-only">Trap 1 — Meaning of Negative S.value in Blocking Semaphore:</span></strong>
+        <span class="ar-only">في النسخة اللي بدون انتظار نشط (<code>S.value--; if (S.value &lt; 0) block();</code>)، إذا كانت <code>S.value = -3</code>، فهذا يعني إن فيه <strong>3 عمليات محجوبة (<bdi dir="ltr">Blocked</bdi>)</strong> في طابور انتظار السيمافور!</span>
+        <span class="en-only">With blocking semaphores, if <code>S.value == -3</code>, its magnitude <code>|-3| = 3</code> equals the exact number of processes waiting in the semaphore's blocked queue!</span>
+      </div>
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 2 — حساب قيمة السيمافور النهائية بعد عمليات <code>P</code> و <code>V</code>:</span><span class="en-only">Trap 2 — Final Semaphore Value Formula:</span></strong>
+        <span class="ar-only">إذا بدأ السيمافور بـ <code>S₀</code> ثم تنفذت <code>p</code> عملية <code>wait (P)</code> و <code>v</code> عملية <code>signal (V)</code>، فالقيمة النهائية = <code>S₀ − p + v</code>!</span>
+        <span class="en-only">Starting from <code>S₀</code> after <code>p</code> wait(P) and <code>v</code> signal(V) operations, final value is <code>S₀ − p + v</code>!</span>
+      </div>
+
+      <div class="self-explain">
+        <p style="margin:0 0 8px; font-weight:800;"><span class="ar-only">🤔 سؤال «ليش؟»:</span><span class="en-only">🤔 Self-Explanation "Why?" Prompt:</span></p>
+        <p style="margin:0 0 10px;"><span class="ar-only">في مشكلة <bdi dir="ltr">Producer-Consumer</bdi>، ليش يصير <strong>Deadlock</strong> لو المنتج نفّذ <code>wait(mutex)</code> قبل <code>wait(empty)</code>؟</span><span class="en-only">In Producer-Consumer, why does calling <code>wait(mutex)</code> before <code>wait(empty)</code> cause a Deadlock?</span></p>
+        <button type="button" class="btn" data-reveal-target="os03-why"><span class="ar-only">اكشف الإجابة</span><span class="en-only">Reveal Answer</span></button>
+        <div class="self-explain-ans" id="os03-why" hidden>
+          <span class="ar-only">لو البفر مليان (<code>empty == 0</code>)، المنتج يمسك <code>mutex</code> أولا ثم يتوقف محجوبا عند <code>wait(empty)</code>! الحين المستهلك يبي يسحب عنصر عشان يزيد <code>empty</code>، لكنه يتوقف عند <code>wait(mutex)</code> لأن المنتج ماسكه! كل واحد ينتظر الثاني للأبد = Deadlock.</span>
+          <span class="en-only">When the buffer is full (<code>empty == 0</code>), Producer acquires <code>mutex</code> and blocks on <code>wait(empty)</code> while holding <code>mutex</code>. Consumer then blocks on <code>wait(mutex)</code> and can never consume an item to signal <code>empty</code> — permanent deadlock!</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 05: FLASHCARDS & MCQS -->
+    <section class="sec-card" id="sec-practice">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">05</span>
+          <h2><span class="ar-only">بطاقات المراجعة وأسئلة الاختبار</span><span class="en-only">Flashcards &amp; Instant-Graded MCQs</span></h2>
+        </div>
+      </div>
+
+      <div class="flashcard-grid" style="margin-bottom:20px;">
+        <div class="flashcard">
+          <div><strong><span class="ar-only">وش هي الشروط الثلاثة لحل القسم الحرج؟</span><span class="en-only">3 Critical Section Requirements?</span></strong></div>
+          <div class="fc-back"><span class="ar-only"><code>Mutual Exclusion</code>، <code>Progress</code>، و <code>Bounded Waiting</code>.</span><span class="en-only">Mutual Exclusion, Progress, and Bounded Waiting.</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+        <div class="flashcard">
+          <div><strong><span class="ar-only">وش الفرق بين Binary و Counting Semaphore؟</span><span class="en-only">Binary vs. Counting Semaphore?</span></strong></div>
+          <div class="fc-back"><span class="ar-only"><code>Binary</code> قيمته <code>0</code> أو <code>1</code> فقط (مثل Mutex)؛ <code>Counting</code> يأخذ أي عدد صحيح لإدارة عدة نسخ من مورد.</span><span class="en-only">Binary ranges 0..1 (like a mutex); Counting ranges over an unrestricted integer domain for multi-instance resources.</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">1) سيمافور عدّاد بدأ بالقيمة <code>S = 7</code>، وتنفذت عليه <code>20 wait (P)</code> و <code>15 signal (V)</code>. كم القيمة النهائية لـ <code>S</code>؟</span><span class="en-only">1) A counting semaphore starts at <code>S = 7</code>. After <code>20 wait (P)</code> and <code>15 signal (V)</code> operations, what is <code>S</code>?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="1"><code>2</code></button>
+          <button type="button" class="mcq-opt" data-correct="0"><code>-2</code></button>
+          <button type="button" class="mcq-opt" data-correct="0"><code>12</code></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <code>7 − 20 + 15 = 2</code>.</span><span class="en-only">Correct! <code>7 − 20 + 15 = 2</code>.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">2) في مشكلة <bdi dir="ltr">Readers-Writers</bdi>، أي قارئ هو اللي ينفذ <code>wait(rw_mutex)</code>؟</span><span class="en-only">2) In the Readers-Writers problem, which reader executes <code>wait(rw_mutex)</code>?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="1"><span class="ar-only">أول قارئ يدخل فقط (<code>read_count == 1</code>)</span><span class="en-only">Only the first reader entering (<code>read_count == 1</code>)</span></button>
+          <button type="button" class="mcq-opt" data-correct="0"><span class="ar-only">كل قارئ يدخل</span><span class="en-only">Every entering reader</span></button>
+          <button type="button" class="mcq-opt" data-correct="0"><span class="ar-only">آخر قارئ يطلع</span><span class="en-only">The last reader leaving</span></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">ممتاز! أول قارئ يمنع الكتّاب بـ <code>wait(rw_mutex)</code>، وآخر قارئ يطلقها بـ <code>signal(rw_mutex)</code>.</span><span class="en-only">Spot on! First reader locks <code>rw_mutex</code>; last reader releases it.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">3) في سيمافور <bdi dir="ltr">Blocking</bdi>، إذا كانت <code>S.value = -4</code>، فهذا يعني:</span><span class="en-only">3) In a blocking semaphore implementation, <code>S.value = -4</code> means:</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="1"><span class="ar-only">فيه 4 عمليات محجوبة تنتظر في طابور السيمافور</span><span class="en-only">4 processes are blocked waiting in the semaphore queue</span></button>
+          <button type="button" class="mcq-opt" data-correct="0"><span class="ar-only">فيه 4 موارد متاحة فورا</span><span class="en-only">4 resources are currently free</span></button>
+          <button type="button" class="mcq-opt" data-correct="0"><span class="ar-only">خطأ برمجي لأن السيمافور لا يصير سالب أبدا</span><span class="en-only">Illegal state — semaphores can never be negative</span></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! القيمة المطلقة للسالب (<code>|-4| = 4</code>) تمثل عدد العمليات المنتظرة بالطابور.</span><span class="en-only">Correct! Magnitude of negative S.value = exact number of waiting processes.</span></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:18px;">
+        <button type="button" class="btn" data-mark-mastered="ch03">✓ <span class="ar-only">علّم الفصل 03 كمتقن (100%)</span><span class="en-only">Mark Chapter 03 Mastered</span></button>
+        <a class="btn btn-primary" href="ch04-deadlocks-bankers.html"><span class="ar-only">التالي: الفصل 04 · الجمود وخوارزمية المصرفي ★ ←</span><span class="en-only">Next: Ch 04 · Deadlocks &amp; Banker's ★ →</span></a>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>CPCS 361 · Chapter 03 · Process Synchronization &amp; Semaphores</span>
+      <span>100% Offline · Kernel Spec Monitor</span>
+    </footer>
+  </main>
+
+  <script src="../os-ui.js"></script>
+  <script src="sim-ch03.js"></script>
+</body>
+</html>

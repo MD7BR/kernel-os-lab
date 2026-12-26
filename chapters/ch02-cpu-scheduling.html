@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-battle="0" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPCS 361 · 02 — جدولة المعالج (CPU Scheduling)</title>
+  <link rel="icon" type="image/jpeg" href="../assets/logo-mark.jpg" />
+  <link rel="stylesheet" href="../os-kernel.css" />
+  <style>
+    .ux-hint-bar {
+      padding: 9px 14px;
+      background: var(--cyan-soft);
+      border-bottom: 1px solid var(--border-strong);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .diy-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      margin-top: 12px;
+    }
+    .diy-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .diy-field input {
+      width: 130px;
+      min-height: 44px;
+      padding: 6px 10px;
+      background: var(--bg-sheet);
+      color: var(--ink);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+    }
+    .diy-field input.is-ok { border-color: var(--green); background: var(--green-soft); }
+    .diy-field input.is-bad { border-color: var(--red); background: var(--red-soft); }
+  </style>
+</head>
+<body data-chapter="ch02">
+
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="kernel-mark"><img src="../assets/logo-mark.jpg" alt="OS 361" /></span>
+      <span class="topbar-title">
+        <span class="ar-only">الفصل 02 · جدولة المعالج (<bdi dir="ltr">CPU Scheduling</bdi>)</span>
+        <span class="en-only">Ch 02 · CPU Scheduling Algorithms</span>
+      </span>
+    </a>
+    <div class="topbar-controls">
+      <div class="seg-group" role="group" aria-label="Language and study mode">
+        <button type="button" class="seg-btn" data-mode="ar" aria-pressed="true">عربي</button>
+        <button type="button" class="seg-btn" data-mode="en" aria-pressed="false">English</button>
+        <button type="button" class="seg-btn" data-mode="battle" aria-pressed="false">الزبدة</button>
+      </div>
+      <button type="button" class="icon-btn" data-open-cheat aria-label="Open OS Formula Sheet">
+        <span class="ar-only">📐 القوانين</span>
+        <span class="en-only">📐 Formulas</span>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"><span class="ar-only">☀️ ورقة مواصفات</span><span class="en-only">☀️ Spec Sheet</span></button>
+    </div>
+  </header>
+
+  <nav class="chapter-rail" aria-label="Course chapters">
+    <a class="rail-link" href="../index.html"><span class="ar-only">← فهرس المادة</span><span class="en-only">← Course Map</span></a>
+    <a class="rail-link" href="ch01-os-intro-processes.html">01 · <bdi dir="ltr">Intro &amp; Procs</bdi></a>
+    <a class="rail-link is-active" href="ch02-cpu-scheduling.html">02 · <bdi dir="ltr">CPU Sched</bdi></a>
+    <a class="rail-link" href="ch03-synchronization-semaphores.html">03 · <bdi dir="ltr">Sync &amp; Sem</bdi></a>
+    <a class="rail-link" href="ch04-deadlocks-bankers.html">04 · <bdi dir="ltr">Deadlocks ★</bdi></a>
+    <a class="rail-link" href="ch05-main-memory-paging.html">05 · <bdi dir="ltr">Memory &amp; TLB ★</bdi></a>
+    <a class="rail-link" href="ch06-virtual-memory.html">06 · <bdi dir="ltr">Virtual Mem ★</bdi></a>
+    <a class="rail-link" href="ch07-mass-storage-disk.html">07 · <bdi dir="ltr">Disk Sched ★</bdi></a>
+    <a class="rail-link" href="ch08-files-io-security.html">08 · <bdi dir="ltr">Files / I/O / Sec ★</bdi></a>
+    <a class="rail-link is-exam" href="exam-simulator.html"><span class="ar-only">محاكي الاختبار</span><span class="en-only">Exam Sim</span></a>
+  </nav>
+
+  <main class="os-wrap">
+    <div class="battle-banner" role="status">
+      <span>⚡ وضع الزبدة شغال — تشوف بس جدول المقارنة، القوانين، ومحاكي جانت. اضغط <kbd>L</kbd> للتبديل.</span>
+    </div>
+
+    <section class="spec-hero">
+      <div class="reg-bar">
+        <span>CPCS 361 · CHAPTER 02 · DECKS 04–08 (612 SLIDES)</span>
+        <span class="state-pill is-cyan">PRE-MIDTERM BASE</span>
+      </div>
+      <div class="hero-body">
+        <div class="reg-code-box">
+          <span>CH</span>
+          <strong>02</strong>
+        </div>
+        <div>
+          <h1>
+            <span class="ar-only">جدولة المعالج: <bdi dir="ltr">FCFS / SJF / SRTF / Priority / Round Robin / MLQ</bdi></span>
+            <span class="en-only">CPU Scheduling: FCFS, SJF, SRTF, Priority, Round Robin &amp; MLQs</span>
+          </h1>
+          <p class="hero-lead prose-long">
+            <span class="ar-only">
+              كيف يقرر النظام أي عملية تاخذ المعالج الحين؟ هنا بتتقن رسم <strong>مخطط جانت (<bdi dir="ltr">Gantt Chart</bdi>)</strong> بالورقة والقلم لكل الخوارزميات، وحساب زمن الدوران (<bdi dir="ltr">TAT</bdi>) وزمن الانتظار (<bdi dir="ltr">WT</bdi>)، وتتفادى فخاخ تأثير القافلة (<bdi dir="ltr">Convoy Effect</bdi>) والتجويع (<bdi dir="ltr">Starvation</bdi>).
+            </span>
+            <span class="en-only">
+              How does the Short-Term Scheduler pick the next Ready process? Master hand-drawn Gantt Charts, Turnaround &amp; Waiting Time math, Preemptive vs Non-Preemptive decisions, Convoy Effect, Starvation/Aging, and Round-Robin quantum trade-offs.
+            </span>
+          </p>
+        </div>
+      </div>
+      <div class="spec-grid-4">
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">زمن الدوران</span><span class="en-only">Turnaround Time</span></div>
+          <div class="spec-val"><code>TAT = CT − AT</code></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">زمن الانتظار</span><span class="en-only">Waiting Time</span></div>
+          <div class="spec-val"><code>WT = TAT − BT</code></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">الخوارزميات</span><span class="en-only">Algorithms</span></div>
+          <div class="spec-val"><code>FCFS · SJF · SRTF · Prio · RR</code></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">إتقان الفصل</span><span class="en-only">Chapter Mastery</span></div>
+          <div class="mastery-row" style="margin-top:4px;">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch02"></div></div>
+            <span data-mastery-text="ch02">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 01: CONCEPTS & COMPARISON MATRIX -->
+    <section class="sec-card" id="sec-algos">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">01</span>
+          <h2>
+            <span class="ar-only">الاستحواذ (<bdi dir="ltr">Preemptive</bdi>) مقابل عدم الاستحواذ، ومقارنة الخوارزميات</span>
+            <span class="en-only">Preemptive vs. Non-Preemptive &amp; Scheduling Algorithms Matrix</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="intuition-panel">
+        <p class="ar-only" style="margin:0;">
+          قرارات جدولة المعالج تحصل في 4 حالات: (1) <code>Running → Waiting</code> (طلب I/O)، (2) <code>Running → Ready</code> (مقاطعة/انتهاء شريحة)، (3) <code>Waiting → Ready</code> (اكتمال I/O)، (4) <code>Terminates</code>. في <strong>Non-Preemptive</strong> الجدولة تصير بس في (1) و (4) — يعني العملية ما تترك المعالج لين تخلص أو تطلب I/O؛ أما في <strong>Preemptive</strong> فالنظام يقدر يسحب منها المعالج في (2) و (3) أيضا!
+        </p>
+        <p class="en-only" style="margin:0;">
+          CPU scheduling occurs under 4 circumstances: (1) Running→Waiting, (2) Running→Ready, (3) Waiting→Ready, (4) Terminates. <strong>Non-Preemptive</strong> schedules only at (1) &amp; (4); <strong>Preemptive</strong> schedules at all 4 (allowing mid-burst interruption).
+        </p>
+      </div>
+
+      <math display="block">
+        <mrow>
+          <mtext>TAT</mtext><mo>=</mo><msub><mi>T</mi><mtext>completion</mtext></msub><mo>−</mo><msub><mi>T</mi><mtext>arrival</mtext></msub>
+          <mspace width="1.6em"/><mo>|</mo><mspace width="1.6em"/>
+          <mtext>WT</mtext><mo>=</mo><mtext>TAT</mtext><mo>−</mo><msub><mi>T</mi><mtext>burst</mtext></msub>
+        </mrow>
+      </math>
+
+      <table class="swiss-table">
+        <thead>
+          <tr>
+            <th><span class="ar-only">الخوارزمية</span><span class="en-only">Algorithm</span></th>
+            <th><span class="ar-only">النوع</span><span class="en-only">Type</span></th>
+            <th><span class="ar-only">الفكرة والميزة</span><span class="en-only">Core Rule &amp; Strength</span></th>
+            <th><span class="ar-only">العيب / فخ الاختبار</span><span class="en-only">Weakness / Exam Trap</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>FCFS</strong></td>
+            <td>Non-Preemptive</td>
+            <td><span class="ar-only">الأول وصولا يتنفذ أولا (طابور FIFO).</span><span class="en-only">First-Come, First-Served FIFO queue.</span></td>
+            <td><span class="ar-only"><strong>Convoy Effect:</strong> عملية طويلة واحدة تأخر كل العمليات القصيرة وراها!</span><span class="en-only"><strong>Convoy Effect:</strong> short processes wait behind one long CPU-bound job.</span></td>
+          </tr>
+          <tr>
+            <td><strong>SJF</strong></td>
+            <td>Non-Preemptive</td>
+            <td><span class="ar-only">يختار أقصر <code>Burst Time</code> جاهز؛ <strong>الأمثل</strong> لأقل متوسط <code>WT</code>!</span><span class="en-only">Shortest CPU burst first; <strong>provably optimal</strong> minimum average WT!</span></td>
+            <td><span class="ar-only">صعب نعرف طول الـ Burst مسبقا + خطر <strong>Starvation</strong> للعمليات الطويلة.</span><span class="en-only">Cannot know next burst length in advance + <strong>Starvation</strong> of long jobs.</span></td>
+          </tr>
+          <tr>
+            <td><strong>SRTF</strong></td>
+            <td>Preemptive SJF</td>
+            <td><span class="ar-only">لو وصلت عملية جديدة وقتها المتبقي أقل من الحالية، تسحب المعالج فورا.</span><span class="en-only">Preempts current job if a newly arrived job has strictly shorter remaining time.</span></td>
+            <td><span class="ar-only">تبديل سياق أكثر + <strong>Starvation</strong> للعمليات الطويلة.</span><span class="en-only">More context switches + long-job starvation.</span></td>
+          </tr>
+          <tr>
+            <td><strong>Priority</strong></td>
+            <td>Both</td>
+            <td><span class="ar-only">الأعلى أولوية أولا (تأكد من السؤال هل الرقم الأصغر يعني أعلى أولوية!).</span><span class="en-only">Highest priority runs first (check convention: lowest integer = highest priority).</span></td>
+            <td><span class="ar-only"><strong>Starvation / Indefinite Blocking</strong> ← الحل هو <strong>Aging</strong> (زيادة الأولوية مع مرور الوقت).</span><span class="en-only"><strong>Starvation</strong> → solved by <strong>Aging</strong> (gradually raising priority of waiting jobs).</span></td>
+          </tr>
+          <tr>
+            <td><strong>Round Robin (RR)</strong></td>
+            <td>Preemptive</td>
+            <td><span class="ar-only">كل عملية تاخذ شريحة زمنية <code>q</code> بالتناوب؛ زمن استجابة ممتاز وعدالة بدون تجويع.</span><span class="en-only">Fixed time quantum <code>q</code>; great response time &amp; starvation-free.</span></td>
+            <td><span class="ar-only"><code>q</code> كبير جدا ← يتحول إلى <code>FCFS</code>؛ <code>q</code> صغير جدا ← <code>Context Switch Overhead</code> عالي!</span><span class="en-only"><code>q</code> too large → degrades to FCFS; <code>q</code> too small → excessive context-switch overhead.</span></td>
+          </tr>
+          <tr>
+            <td><strong>MLQ / MLFQ</strong></td>
+            <td>Multi-Queue</td>
+            <td><span class="ar-only">عدة طوابير (مثل Foreground بـ RR و Background بـ FCFS). في <strong>MLFQ</strong> العملية تقدر تنتقل بين الطوابير.</span><span class="en-only">Multiple priority queues (e.g., Foreground RR, Background FCFS); <strong>MLFQ</strong> lets processes move between queues.</span></td>
+            <td><span class="ar-only">في MLQ الثابتة ممكن يصير تجويع للطوابير السفلى بدون تقسيم وقت (80%/20%).</span><span class="en-only">Strict MLQ can starve lower queues unless time-sliced (e.g., 80%/20%).</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Silberschatz Fig 6.7 Multilevel Feedback Queue (MLFQ) SVG -->
+      <div style="overflow-x:auto; direction:ltr; margin-top:14px;">
+        <svg viewBox="0 0 760 218" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Silberschatz Multilevel Feedback Queue (MLFQ)" style="width:100%; max-width:760px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <defs>
+            <marker id="mlfq-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--green)"/></marker>
+            <marker id="mlfq-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--amber)"/></marker>
+            <marker id="mlfq-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--red)"/></marker>
+            <marker id="mlfq-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--cyan)"/></marker>
+          </defs>
+          <rect x="4" y="4" width="752" height="210" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <text x="380" y="24" text-anchor="middle" fill="var(--cyan-ink)" font-size="11.5" font-weight="800">SILBERSCHATZ FIG. 6.7 · MULTILEVEL FEEDBACK QUEUE (MLFQ)</text>
+          <!-- Entry arrow -->
+          <text x="16" y="61" fill="var(--green-ink)" font-size="10" font-weight="800">New Job</text>
+          <line x1="68" y1="57" x2="114" y2="57" stroke="var(--green)" stroke-width="2.2" marker-end="url(#mlfq-g)"/>
+          <!-- Q0 -->
+          <rect x="120" y="40" width="320" height="34" rx="3" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <line x1="164" y1="40" x2="164" y2="74" stroke="var(--border)"/><line x1="208" y1="40" x2="208" y2="74" stroke="var(--border)"/>
+          <text x="142" y="61" text-anchor="middle" fill="var(--green-ink)" font-size="10" font-weight="800">Q0</text>
+          <text x="186" y="61" text-anchor="middle" fill="var(--ink-muted)" font-size="9">P1</text>
+          <text x="322" y="61" text-anchor="middle" fill="var(--green-ink)" font-size="10.5" font-weight="700">RR · quantum q = 8 ms</text>
+          <!-- Q0 -> CPU/Done -->
+          <line x1="440" y1="50" x2="578" y2="50" stroke="var(--green)" stroke-width="1.8" marker-end="url(#mlfq-g)"/>
+          <text x="510" y="44" text-anchor="middle" fill="var(--green-ink)" font-size="8.5">done ≤ 8ms</text>
+          <!-- Q0 -> Q1 demotion -->
+          <path d="M 440,64 L 478,64 L 478,100 L 126,100 L 126,90" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <path d="M 440,64 L 516,64 L 516,106 L 448,106" fill="none" stroke="var(--amber)" stroke-width="2" marker-end="url(#mlfq-a)"/>
+          <text x="524" y="88" fill="var(--amber-ink)" font-size="8.5" font-weight="700">demote (&gt;8ms)</text>
+          <!-- Q1 -->
+          <rect x="120" y="92" width="320" height="34" rx="3" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="2"/>
+          <line x1="164" y1="92" x2="164" y2="126" stroke="var(--border)"/><line x1="208" y1="92" x2="208" y2="126" stroke="var(--border)"/>
+          <text x="142" y="113" text-anchor="middle" fill="var(--amber-ink)" font-size="10" font-weight="800">Q1</text>
+          <text x="186" y="113" text-anchor="middle" fill="var(--ink-muted)" font-size="9">P2</text>
+          <text x="322" y="113" text-anchor="middle" fill="var(--amber-ink)" font-size="10.5" font-weight="700">RR · quantum q = 16 ms</text>
+          <!-- Q1 -> Q2 demotion -->
+          <path d="M 440,118 L 516,118 L 516,162 L 448,162" fill="none" stroke="var(--red)" stroke-width="2" marker-end="url(#mlfq-r)"/>
+          <text x="524" y="143" fill="var(--red-ink)" font-size="8.5" font-weight="700">demote (&gt;16ms)</text>
+          <!-- Q2 -->
+          <rect x="120" y="144" width="320" height="34" rx="3" fill="var(--bg-card)" stroke="var(--red)" stroke-width="2"/>
+          <line x1="164" y1="144" x2="164" y2="178" stroke="var(--border)"/><line x1="208" y1="144" x2="208" y2="178" stroke="var(--border)"/>
+          <text x="142" y="165" text-anchor="middle" fill="var(--red-ink)" font-size="10" font-weight="800">Q2</text>
+          <text x="186" y="165" text-anchor="middle" fill="var(--ink-muted)" font-size="9">P3</text>
+          <text x="322" y="165" text-anchor="middle" fill="var(--red-ink)" font-size="10.5" font-weight="700">FCFS (CPU-Bound · Lowest)</text>
+          <!-- CPU Box on right -->
+          <rect x="616" y="40" width="120" height="138" rx="4" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/>
+          <text x="676" y="98" text-anchor="middle" fill="var(--cyan-ink)" font-size="12" font-weight="800">CPU</text>
+          <text x="676" y="116" text-anchor="middle" fill="var(--ink-muted)" font-size="9">Dispatch highest</text>
+          <text x="676" y="130" text-anchor="middle" fill="var(--ink-muted)" font-size="9">non-empty Q</text>
+          <line x1="440" y1="162" x2="608" y2="162" stroke="var(--cyan)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#mlfq-c)"/>
+          <!-- Aging Promotion Loop on Left -->
+          <path d="M 120,162 L 88,162 L 88,72 L 112,72" fill="none" stroke="var(--cyan)" stroke-width="2" marker-end="url(#mlfq-c)"/>
+          <text x="48" y="122" text-anchor="middle" fill="var(--cyan-ink)" font-size="8.5" font-weight="800">Aging ↑</text>
+          <text x="380" y="202" text-anchor="middle" fill="var(--ink-muted)" font-size="9.5">Short I/O-bound jobs finish in Q0; long CPU-bound jobs sink to Q2; Aging promotes starving jobs back up!</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 02: PEN-AND-PAPER GANTT CHART & TAT/WT SIMULATOR -->
+    <section class="sec-card" id="sec-gantt-sim">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">02</span>
+          <h2>
+            <span class="ar-only">محاكي مخطط جانت وحساب <bdi dir="ltr">TAT / WT</bdi> بالورقة والقلم (<bdi dir="ltr">.exam-paper</bdi>)</span>
+            <span class="en-only">Pen-and-Paper Gantt Chart &amp; TAT/WT Solver (.exam-paper)</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="sim-shell" id="sim-gantt">
+        <div class="sim-toolbar">
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" id="g-mode-demo" aria-pressed="true"><span class="ar-only">ورّني أول</span><span class="en-only">Watch Demo</span></button>
+            <button type="button" class="btn" id="g-mode-diy" aria-pressed="false"><span class="ar-only">جرّب بيدك</span><span class="en-only">Run Yourself</span></button>
+          </div>
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" data-algo="fcfs">FCFS</button>
+            <button type="button" class="btn" data-algo="sjf">SJF</button>
+            <button type="button" class="btn" data-algo="srtf">SRTF</button>
+            <button type="button" class="btn" data-algo="prio">Priority</button>
+            <button type="button" class="btn" data-algo="rr">RR (q=<span id="g-q-lbl">2</span>)</button>
+          </div>
+          <div class="sim-btn-row">
+            <button type="button" class="btn" id="g-q-btn"><span class="ar-only">تغيير q</span><span class="en-only">Cycle q</span></button>
+            <button type="button" class="btn" id="g-rand-btn">🎲 <span class="ar-only">عمليات عشوائية</span><span class="en-only">Random Jobs</span></button>
+          </div>
+        </div>
+
+        <div class="ux-hint-bar" id="g-ux-bar"></div>
+
+        <div class="sim-stage">
+          <div class="exam-paper" id="g-paper"></div>
+          <div class="diy-row" id="g-diy-bar" hidden>
+            <label class="diy-field">
+              <span>Avg TAT</span>
+              <input type="number" step="0.01" id="g-in-tat" placeholder="?" />
+            </label>
+            <label class="diy-field">
+              <span>Avg WT</span>
+              <input type="number" step="0.01" id="g-in-wt" placeholder="?" />
+            </label>
+            <button type="button" class="btn btn-primary" id="g-check-btn"><span class="ar-only">تحقق من الحل</span><span class="en-only">Check Answer</span></button>
+            <button type="button" class="btn" id="g-reveal-btn"><span class="ar-only">اكشف الحل</span><span class="en-only">Reveal Solution</span></button>
+          </div>
+        </div>
+        <div class="sim-log" id="g-log"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: SINGLE-SLIDE TRAPS -->
+    <section class="sec-card" id="sec-traps">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num is-trap">TRAPS</span>
+          <h2><span class="ar-only">فخاخ الشريحة الواحدة وحواشي السلايدات</span><span class="en-only">Single-Slide Traps &amp; Exam Footnotes</span></h2>
+        </div>
+      </div>
+
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 1 — حساب <code>WT</code> في <bdi dir="ltr">SRTF</bdi> و <bdi dir="ltr">Round Robin</bdi>:</span><span class="en-only">Trap 1 — Computing WT in Preemptive SRTF &amp; Round Robin:</span></strong>
+        <span class="ar-only">لا تعتمد على «أول وقت بداية» لحساب <code>WT</code>! لأن العملية تتوقف وتكمل أكثر من مرة؛ دايما استخدم القانون المضمون: <code>TAT = Completion − Arrival</code> ثم <code>WT = TAT − Burst</code>.</span>
+        <span class="en-only">NEVER use first start time for WT in preemptive algorithms! Always use <code>TAT = CT − AT</code> then <code>WT = TAT − BT</code>.</span>
+      </div>
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 2 — اتفاقية الأولوية (<bdi dir="ltr">Priority Convention</bdi>):</span><span class="en-only">Trap 2 — Priority Numbering Convention:</span></strong>
+        <span class="ar-only">في أغلب مسائل الكتاب والسلايدات، <strong>الرقم الأصغر (مثل 1) يعني الأولوية الأعلى</strong> — لكن اقرأ نص السؤال دايما للتأكد!</span>
+        <span class="en-only">By textbook convention, smaller integer (e.g., 1) = higher priority — always double-check the problem statement!</span>
+      </div>
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 3 — قاعدة الـ 80% لشريحة <bdi dir="ltr">Round Robin (q)</bdi>:</span><span class="en-only">Trap 3 — Round-Robin 80% Rule of Thumb:</span></strong>
+        <span class="ar-only">الأفضل اختيار شريحة <code>q</code> بحيث <strong>80% من فترات <bdi dir="ltr">CPU Bursts</bdi></strong> تكون أقصر من <code>q</code> لتقليل تبديل السياق مع الحفاظ على استجابة سريعة.</span>
+        <span class="en-only">Rule of thumb: choose quantum <code>q</code> so ~80% of CPU bursts are shorter than <code>q</code>.</span>
+      </div>
+
+      <div class="self-explain">
+        <p style="margin:0 0 8px; font-weight:800;"><span class="ar-only">🤔 سؤال «ليش؟»:</span><span class="en-only">🤔 Self-Explanation "Why?" Prompt:</span></p>
+        <p style="margin:0 0 10px;"><span class="ar-only">ليش خوارزمية <code>SJF</code> تعتبر مثالية لأقل متوسط زمن انتظار (<code>Avg WT</code>)، ومع ذلك ما نقدر نطبقها بدقة 100% للـ Short-Term Scheduler؟</span><span class="en-only">Why is SJF provably optimal for minimum average waiting time, yet impossible to implement exactly in a real Short-Term Scheduler?</span></p>
+        <button type="button" class="btn" data-reveal-target="os02-why"><span class="ar-only">اكشف الإجابة</span><span class="en-only">Reveal Answer</span></button>
+        <div class="self-explain-ans" id="os02-why" hidden>
+          <span class="ar-only">لأن تقديم عملية قصيرة قبل طويلة ينقص وقت انتظار الطويلة بقيمة أقل من اللي يوفره للقصيرة، فيقل المتوسط الإجمالي. لكن عمليا ما نعرف طول الـ <code>CPU Burst</code> الجاي مسبقا، فنضطر نتوقعه بالمتوسط الأسي (<code>Exponential Averaging</code>).</span>
+          <span class="en-only">Moving a short process before a long one decreases the short job's wait by more than it increases the long job's wait. In practice, future CPU burst lengths are unknown and can only be estimated via exponential averaging.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: FLASHCARDS & MCQS -->
+    <section class="sec-card" id="sec-practice">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">04</span>
+          <h2><span class="ar-only">بطاقات المراجعة وأسئلة الاختبار</span><span class="en-only">Flashcards &amp; Instant-Graded MCQs</span></h2>
+        </div>
+      </div>
+
+      <div class="flashcard-grid" style="margin-bottom:20px;">
+        <div class="flashcard">
+          <div><strong><span class="ar-only">وش هو تأثير القافلة (<bdi dir="ltr">Convoy Effect</bdi>)؟</span><span class="en-only">What is the Convoy Effect?</span></strong></div>
+          <div class="fc-back"><span class="ar-only">تراكم عمليات قصيرة كثيرة خلف عملية <code>CPU-bound</code> طويلة جدا في <code>FCFS</code> مما يرفع متوسط الانتظار.</span><span class="en-only">Many short processes stuck waiting behind one long CPU-bound process in FCFS.</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+        <div class="flashcard">
+          <div><strong><span class="ar-only">كيف نحل مشكلة التجويع (<bdi dir="ltr">Starvation</bdi>) في <bdi dir="ltr">Priority</bdi>؟</span><span class="en-only">How do we solve Starvation in Priority Scheduling?</span></strong></div>
+          <div class="fc-back"><span class="ar-only">بآلية <strong>Aging</strong>: رفع أولوية العمليات المنتظرة تدريجيا كلما طال وقت انتظارها.</span><span class="en-only"><strong>Aging:</strong> gradually increasing the priority of processes that wait in the system for a long time.</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+        <div class="flashcard">
+          <div><strong><span class="ar-only">وش يصير في <bdi dir="ltr">Round Robin</bdi> لو كانت <code>q → ∞</code>؟</span><span class="en-only">What happens in Round Robin as <code>q → ∞</code>?</span></strong></div>
+          <div class="fc-back"><span class="ar-only">يتحول تماما إلى خوارزمية <strong>FCFS</strong> (كل عملية تخلص قبل ما تنتهي الشريحة).</span><span class="en-only">Degrades completely into <strong>FCFS</strong>.</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+        <div class="flashcard">
+          <div><strong><span class="ar-only">وش وظيفة <bdi dir="ltr">Dispatcher</bdi>؟</span><span class="en-only">What does the Dispatcher do?</span></strong></div>
+          <div class="fc-back"><span class="ar-only">يسلّم المعالج للعملية المختارة: تبديل السياق، التحول لـ <code>User Mode</code>، والقفز لعنوانها في <code>PC</code>.</span><span class="en-only">Gives CPU control to the selected process: context switch, switch to User Mode, jump to PC.</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">1) عملية وصلت عند <code>AT = 2</code>، طولها <code>BT = 5</code>، وانتهت عند <code>CT = 11</code>. كم <code>TAT</code> و <code>WT</code>؟</span><span class="en-only">1) A process has <code>AT = 2</code>, <code>BT = 5</code>, and finishes at <code>CT = 11</code>. What are its TAT and WT?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="1"><code>TAT = 9, WT = 4</code></button>
+          <button type="button" class="mcq-opt" data-correct="0"><code>TAT = 11, WT = 6</code></button>
+          <button type="button" class="mcq-opt" data-correct="0"><code>TAT = 9, WT = 7</code></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <code>TAT = 11 − 2 = 9</code>، ثم <code>WT = 9 − 5 = 4</code>.</span><span class="en-only">Correct! <code>TAT = 11 − 2 = 9</code>, then <code>WT = 9 − 5 = 4</code>.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">2) أي خوارزمية تعاني من <strong>Convoy Effect</strong>؟</span><span class="en-only">2) Which scheduling algorithm suffers from the Convoy Effect?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="1">FCFS</button>
+          <button type="button" class="mcq-opt" data-correct="0">SRTF</button>
+          <button type="button" class="mcq-opt" data-correct="0">Round Robin</button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">ممتاز! <code>FCFS</code> تسبب تأثير القافلة لما تجي عملية طويلة أولا.</span><span class="en-only">Spot on! FCFS causes the Convoy Effect when a long process arrives first.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">3) أي خوارزمية تضمن أقل متوسط زمن انتظار (<code>Minimum Avg WT</code>) نظريا؟</span><span class="en-only">3) Which algorithm gives the provably minimum average waiting time?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="0">FCFS</button>
+          <button type="button" class="mcq-opt" data-correct="1">SJF / SRTF</button>
+          <button type="button" class="mcq-opt" data-correct="0">Round Robin</button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <code>SJF</code> (و <code>SRTF</code> مع أوقات وصول مختلفة) مثالية لأقل متوسط انتظار.</span><span class="en-only">Correct! SJF / SRTF is provably optimal for minimum average waiting time.</span></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:18px;">
+        <button type="button" class="btn" data-mark-mastered="ch02">✓ <span class="ar-only">علّم الفصل 02 كمتقن (100%)</span><span class="en-only">Mark Chapter 02 Mastered</span></button>
+        <a class="btn btn-primary" href="ch03-synchronization-semaphores.html"><span class="ar-only">التالي: الفصل 03 · التزامن والسيمافور ←</span><span class="en-only">Next: Ch 03 · Sync &amp; Semaphores →</span></a>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>CPCS 361 · Chapter 02 · CPU Scheduling</span>
+      <span>100% Offline · Kernel Spec Monitor</span>
+    </footer>
+  </main>
+
+  <script src="../os-ui.js"></script>
+  <script src="sim-ch02.js"></script>
+</body>
+</html>

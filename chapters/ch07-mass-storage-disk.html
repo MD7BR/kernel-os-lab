@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-battle="0" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPCS 361 · الفصل 07 — التخزين الثانوي وجدولة القرص (Disk Scheduling)</title>
+  <link rel="icon" type="image/jpeg" href="../assets/logo-mark.jpg" />
+  <link rel="stylesheet" href="../os-kernel.css" />
+</head>
+<body data-chapter="ch07">
+
+  <!-- Persistent Kernel Monitor Topbar -->
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="kernel-mark"><img src="../assets/logo-mark.jpg" alt="OS 361" /></span>
+      <span class="topbar-title">
+        <span class="ar-only">الفصل 07 · التخزين الثانوي وجدولة القرص ★</span>
+        <span class="en-only">Ch 07 · Mass Storage &amp; Disk Scheduling ★</span>
+      </span>
+    </a>
+
+    <div class="topbar-controls">
+      <div class="seg-group" role="group" aria-label="Language and study mode">
+        <button type="button" class="seg-btn" data-mode="ar" aria-pressed="true">عربي</button>
+        <button type="button" class="seg-btn" data-mode="en" aria-pressed="false">English</button>
+        <button type="button" class="seg-btn" data-mode="battle" aria-pressed="false">الزبدة</button>
+      </div>
+      <button type="button" class="icon-btn" data-open-cheat aria-label="Open OS Formula Sheet">
+        <span class="ar-only">📐 القوانين</span>
+        <span class="en-only">📐 Formulas</span>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"><span class="ar-only">☀️ ورقة مواصفات</span><span class="en-only">☀️ Spec Sheet</span></button>
+    </div>
+  </header>
+
+  <!-- Chronological Chapter Rail -->
+  <nav class="chapter-rail" aria-label="Course chapters">
+    <a class="rail-link" href="../index.html"><span class="ar-only">← فهرس المادة</span><span class="en-only">← Index</span></a>
+    <a class="rail-link" href="ch01-os-intro-processes.html">01 · <bdi dir="ltr">Intro &amp; Procs</bdi></a>
+    <a class="rail-link" href="ch02-cpu-scheduling.html">02 · <bdi dir="ltr">CPU Sched</bdi></a>
+    <a class="rail-link" href="ch03-synchronization-semaphores.html">03 · <bdi dir="ltr">Sync &amp; Sem</bdi></a>
+    <a class="rail-link" href="ch04-deadlocks-bankers.html">04 · <bdi dir="ltr">Deadlocks ★</bdi></a>
+    <a class="rail-link" href="ch05-main-memory-paging.html">05 · <bdi dir="ltr">Memory &amp; TLB ★</bdi></a>
+    <a class="rail-link" href="ch06-virtual-memory.html">06 · <bdi dir="ltr">Virtual Mem ★</bdi></a>
+    <a class="rail-link is-active" href="ch07-mass-storage-disk.html">07 · <bdi dir="ltr">Disk Sched ★</bdi></a>
+    <a class="rail-link" href="ch08-files-io-security.html">08 · <bdi dir="ltr">Files / I/O / Sec ★</bdi></a>
+    <a class="rail-link is-exam" href="exam-simulator.html"><span class="ar-only">محاكي الاختبار</span><span class="en-only">Exam Sim</span></a>
+  </nav>
+
+  <main class="os-wrap">
+
+    <div class="battle-banner" role="status">
+      <span>⚡ وضع الزبدة شغال — قوانين زمن الوصول ومحاكي جدولة القرص والـ Traps فقط. اضغط <kbd>L</kbd> للرجوع.</span>
+    </div>
+
+    <!-- Hero -->
+    <section class="spec-hero">
+      <div class="reg-bar">
+        <span>CPCS 361 · CHAPTER 07 · DECK 19 (18 SLIDES)</span>
+        <span class="state-pill">POST-SEMAPHORES FINAL CORE ★</span>
+      </div>
+      <div class="hero-body">
+        <div class="reg-code-box">
+          <span>CH</span>
+          <strong>07</strong>
+        </div>
+        <div>
+          <h1>
+            <span class="ar-only">التخزين الثانوي وجدولة القرص (<bdi dir="ltr">FCFS / SSTF / SCAN / C-SCAN / LOOK / C-LOOK</bdi>)</span>
+            <span class="en-only">Mass Storage Structure &amp; Disk Scheduling Algorithms</span>
+          </h1>
+          <p class="hero-lead prose-long">
+            <span class="ar-only">
+              القرص الصلب ميكانيكي — أبطأ جزء فيه هو تحريك ذراع القراءة بين الأسطوانات (<bdi dir="ltr">Seek Time</bdi>). هنا تضبط قوانين زمن الوصول، وتحل مسائل <bdi dir="ltr">FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK</bdi> بالورقة والقلم وتتاكد من كل خطوة على الرسم البياني التفاعلي.
+            </span>
+            <span class="en-only">
+              Mechanical disk access is dominated by arm movement (Seek Time). Master HDD performance formulas and solve FCFS, SSTF, SCAN, C-SCAN, LOOK, and C-LOOK cylinder trajectories on the interactive disk-head simulator.
+            </span>
+          </p>
+        </div>
+      </div>
+      <div class="spec-grid-4">
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">زمن التموضع</span><span class="en-only">Positioning Time</span></div>
+          <div class="spec-val"><bdi dir="ltr">Seek + Rotational</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">مثال السلايد 6 (0–199)</span><span class="en-only">Slide 6 Classic</span></div>
+          <div class="spec-val"><bdi dir="ltr">FCFS=640 · SSTF=236 · SCAN=208</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">مثال السلايد 13</span><span class="en-only">Slide 13 Review Q</span></div>
+          <div class="spec-val"><bdi dir="ltr">0–4999 · Head 143 (Prev 125)</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">المحاكي النجم</span><span class="en-only">Star Simulator</span></div>
+          <div class="spec-val"><bdi dir="ltr">6 Algos + MathML Trace</bdi></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 1: HDD GEOMETRY & PERFORMANCE FORMULAS
+         ================================================================ -->
+    <section class="sec-card" id="sec-hdd">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">01</span>
+          <h2>
+            <span class="ar-only">بنية القرص المغناطيسي وقوانين الأداء</span>
+            <span class="en-only">Magnetic Disk Geometry &amp; Performance Formulas</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="intuition-panel prose-long">
+        <strong><span class="ar-only">الفكرة العملية:</span><span class="en-only">Core Intuition:</span></strong>
+        <span class="ar-only">تخيل أسطوانة فينيل تدور بسرعة 60–250 دورة بالثانية: عشان تقرأ ملف لازم أولا تحرك الإبرة للمسار الصح (<bdi dir="ltr">Seek Time</bdi>)، وبعدها تنتظر القطاع المطلوب يلف ويوصل تحت الإبرة (<bdi dir="ltr">Rotational Latency</bdi>). إذا لمست الإبرة سطح القرص يصير <bdi dir="ltr">Head Crash</bdi> (كارثة!).</span>
+        <span class="en-only">To read a sector on a spinning platter (60–250 rev/sec), the arm first moves to the target cylinder (Seek Time), then waits for the desired sector to rotate beneath the head (Rotational Latency). Contact between head and platter causes a destructive Head Crash.</span>
+      </div>
+
+      <!-- Moving-Head Disk Mechanism Cutaway SVG (Silberschatz Fig 10.1) -->
+      <div style="overflow-x:auto; direction:ltr; margin:14px 0;">
+        <svg viewBox="0 0 740 216" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Moving-Head Disk Mechanism Cutaway" style="width:100%; max-width:740px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <rect x="4" y="4" width="732" height="208" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <text x="370" y="23" text-anchor="middle" fill="var(--cyan-ink)" font-size="11" font-weight="800">MOVING-HEAD DISK MECHANISM: PLATTERS, TRACKS, SECTORS &amp; CYLINDER (FIG. 10.1)</text>
+          <!-- Stacked Platters (3 platters on vertical spindle) -->
+          <rect x="218" y="42" width="16" height="154" rx="2" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="1.8"/>
+          <text x="226" y="206" text-anchor="middle" fill="var(--amber-ink)" font-size="9.5" font-weight="800">Spindle (RPM)</text>
+          <!-- Platter 3 (bottom) -->
+          <ellipse cx="226" cy="158" rx="158" ry="26" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.8"/>
+          <ellipse cx="226" cy="158" rx="116" ry="18" fill="none" stroke="var(--cyan)" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <!-- Platter 2 (middle) -->
+          <ellipse cx="226" cy="116" rx="158" ry="26" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.8"/>
+          <ellipse cx="226" cy="116" rx="116" ry="18" fill="none" stroke="var(--cyan)" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <!-- Platter 1 (top) with concentric tracks + wedge sector -->
+          <ellipse cx="226" cy="74" rx="158" ry="26" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <ellipse cx="226" cy="74" rx="116" ry="18" fill="none" stroke="var(--cyan)" stroke-width="1.6"/>
+          <ellipse cx="226" cy="74" rx="72" ry="11" fill="none" stroke="var(--border-strong)" stroke-width="1.2"/>
+          <!-- Highlighted Sector Wedge -->
+          <path d="M 226,74 L 116,65 A 116,18 0 0,1 142,58 Z" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5"/>
+          <text x="92" y="50" text-anchor="middle" fill="var(--amber-ink)" font-size="9.5" font-weight="800">Sector (Wedge)</text>
+          <line x1="120" y1="53" x2="146" y2="62" stroke="var(--amber)" stroke-width="1.2"/>
+          <!-- Vertical Aligned Cylinder dashed frame -->
+          <line x1="110" y1="74" x2="110" y2="158" stroke="var(--cyan)" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <line x1="342" y1="74" x2="342" y2="158" stroke="var(--cyan)" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <text x="54" y="122" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5" font-weight="800">Cylinder</text>
+          <text x="54" y="135" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">(aligned tracks)</text>
+          <!-- Arm Assembly & Read/Write Heads -->
+          <rect x="572" y="54" width="38" height="122" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <text x="658" y="114" text-anchor="middle" fill="var(--green-ink)" font-size="10.5" font-weight="800">Arm Assembly</text>
+          <text x="658" y="129" text-anchor="middle" fill="var(--ink-muted)" font-size="9">(Seek Motion ↔)</text>
+          <!-- 3 Arms reaching each platter -->
+          <line x1="572" y1="74" x2="342" y2="74" stroke="var(--green)" stroke-width="2.4"/>
+          <line x1="572" y1="116" x2="342" y2="116" stroke="var(--green)" stroke-width="2.4"/>
+          <line x1="572" y1="158" x2="342" y2="158" stroke="var(--green)" stroke-width="2.4"/>
+          <rect x="336" y="69" width="12" height="10" fill="var(--red)" rx="1"/>
+          <rect x="336" y="111" width="12" height="10" fill="var(--red)" rx="1"/>
+          <rect x="336" y="153" width="12" height="10" fill="var(--red)" rx="1"/>
+          <text x="456" y="64" text-anchor="middle" fill="var(--red-ink)" font-size="9.5" font-weight="800">Read/Write Heads (all move together!)</text>
+        </svg>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3><span class="ar-only">مكونات وزمن القرص</span><span class="en-only">Disk Components &amp; Timing</span></h3>
+          <ul>
+            <li><strong><span class="term-tip" data-tip-ar="الزمن اللازم لتحريك ذراع القرص إلى الأسطوانة المطلوبة (3–12 ms، شائع 9 ms)" data-tip-en="Time to move disk arm to the desired cylinder (3–12 ms; avg based on 1/3 of tracks)"><bdi dir="ltr">Seek Time</bdi></span>:</strong> <span class="ar-only">زمن تحريك الذراع للأسطوانة المطلوبة (عادة 3–12 ms، والمتوسط يحسب على 1/3 المسارات).</span><span class="en-only">Arm movement time to target cylinder (3–12 ms; avg seek ≈ 1/3 of tracks).</span></li>
+            <li><strong><span class="term-tip" data-tip-ar="زمن دوران القرص حتى يصل القطاع المطلوب تحت رأس القراءة" data-tip-en="Time for desired sector to rotate under the disk head"><bdi dir="ltr">Rotational Latency</bdi></span>:</strong> <span class="ar-only">زمن انتظار دوران القطاع تحت الرأس؛ ويعتمد على سرعة الدوران (<bdi dir="ltr">RPM</bdi>).</span><span class="en-only">Waiting for sector rotation under the head; depends on spindle RPM.</span></li>
+            <li><strong><bdi dir="ltr">Transfer Rate</bdi>:</strong> <span class="ar-only">معدل تدفق البيانات بين القرص والذاكرة (نظري 6 Gb/s، فعلي ~1 Gb/s عبر نواقل <bdi dir="ltr">SATA / SAS / SCSI / PCIe / USB</bdi>).</span><span class="en-only">Rate of data flow (theoretical 6 Gb/s, effective ~1 Gb/s via SATA/SAS/SCSI/USB).</span></li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3><span class="ar-only">قوانين الأداء (MathML)</span><span class="en-only">Performance Equations (MathML)</span></h3>
+          <math display="block">
+            <mrow>
+              <mtext>Full Rotation Latency</mtext>
+              <mo>=</mo>
+              <mfrac><mn>60</mn><mtext>RPM</mtext></mfrac>
+              <mspace width="0.6em"/>
+              <mo>⇒</mo>
+              <mspace width="0.6em"/>
+              <mtext>Avg Latency</mtext>
+              <mo>=</mo>
+              <mfrac><mn>1</mn><mn>2</mn></mfrac>
+              <mo>⋅</mo>
+              <mfrac><mn>60</mn><mtext>RPM</mtext></mfrac>
+            </mrow>
+          </math>
+          <math display="block">
+            <mrow>
+              <mtext>Access Latency (Positioning Time)</mtext>
+              <mo>=</mo>
+              <mtext>Avg Seek Time</mtext>
+              <mo>+</mo>
+              <mtext>Avg Rotational Latency</mtext>
+            </mrow>
+          </math>
+          <p style="font-size:0.86rem;color:var(--ink-muted);margin:0;">
+            <span class="ar-only">مثال السلايد 5: قرص سريع = <code>3ms + 2ms = 5ms</code> | قرص بطيء = <code>9ms + 5.56ms = 14.56ms</code>.</span>
+            <span class="en-only">Slide 5 examples: Fast disk = 3ms + 2ms = 5ms | Slow disk = 9ms + 5.56ms = 14.56ms.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 2: DISK SCHEDULING ALGORITHMS COMPARISON
+         ================================================================ -->
+    <section class="sec-card" id="sec-algos">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">02</span>
+          <h2>
+            <span class="ar-only">خوارزميات جدولة القرص الست (مقارنة سريعة)</span>
+            <span class="en-only">The 6 Disk Scheduling Algorithms Compared</span>
+          </h2>
+        </div>
+      </div>
+
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th><span class="ar-only">الخوارزمية</span><span class="en-only">Algorithm</span></th>
+            <th><span class="ar-only">قاعدة الحركة</span><span class="en-only">Movement Rule</span></th>
+            <th><span class="ar-only">الميزة / العيب الامتحاني</span><span class="en-only">Exam Pro / Con</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><bdi dir="ltr">FCFS</bdi></strong></td>
+            <td><span class="ar-only">يخدم الطلبات بنفس ترتيب وصولها في الطابور</span><span class="en-only">Services requests strictly in arrival queue order</span></td>
+            <td><span class="ar-only">عادل وبسيط بدون تجويع، لكن حركة الرأس ضخمة جدا (640 في مثال السلايد)</span><span class="en-only">Fair, no starvation, but huge wild head swings (640 in Slide 6)</span></td>
+          </tr>
+          <tr>
+            <td><strong><bdi dir="ltr">SSTF</bdi></strong></td>
+            <td><span class="ar-only">يختار أقرب أسطوانة لموقع الرأس الحالي (<bdi dir="ltr">min |c − head|</bdi>)</span><span class="en-only">Always picks closest cylinder to current head position</span></td>
+            <td><span class="ar-only">حركة قليلة جدا (236)، لكنه مثل <bdi dir="ltr">SJF</bdi> <strong>قد يسبب تجويعا (<bdi dir="ltr">Starvation</bdi>)</strong> للطلبات البعيدة!</span><span class="en-only">Low movement (236), but like SJF it can cause <strong>starvation</strong>!</span></td>
+          </tr>
+          <tr>
+            <td><strong><bdi dir="ltr">SCAN</bdi> (Elevator)</strong></td>
+            <td><span class="ar-only">يتحرك باتجاه واحد حتى <strong>نهاية القرص (0 أو max)</strong> ثم يعكس ويخدم بالعودة</span><span class="en-only">Sweeps to disk end (0 or max), reverses, services on return</span></td>
+            <td><span class="ar-only">ما في تجويع (208)، لكن الطلبات عند الطرف المقابل تنتظر أطول</span><span class="en-only">No starvation (208), but non-uniform wait time at far end</span></td>
+          </tr>
+          <tr>
+            <td><strong><bdi dir="ltr">C-SCAN</bdi></strong></td>
+            <td><span class="ar-only">يمسح باتجاه واحد حتى النهاية، ثم يقفز فورا للبداية <strong>بدون خدمة بالرجعة</strong></span><span class="en-only">Sweeps one way to end, immediately wraps to start without servicing on return</span></td>
+            <td><span class="ar-only">زمن انتظار أكثر عدالة وتجانسا (<bdi dir="ltr">Uniform Wait Time</bdi>) من <bdi dir="ltr">SCAN</bdi></span><span class="en-only">More uniform wait time than SCAN (circular list view)</span></td>
+          </tr>
+          <tr>
+            <td><strong><bdi dir="ltr">LOOK</bdi></strong></td>
+            <td><span class="ar-only">مثل <bdi dir="ltr">SCAN</bdi> لكنه <strong>يعكس عند آخر طلب</strong> بدون ما يضيع مسافة لطرف القرص الفارغ</span><span class="en-only">Like SCAN but reverses at the last request (never hits empty disk end)</span></td>
+            <td><span class="ar-only">يوفر المسافة الضائعة بين آخر طلب ونهاية القرص</span><span class="en-only">Saves wasted travel to empty cylinder boundaries</span></td>
+          </tr>
+          <tr>
+            <td><strong><bdi dir="ltr">C-LOOK</bdi></strong></td>
+            <td><span class="ar-only">مثل <bdi dir="ltr">C-SCAN</bdi> لكنه يقفز من <strong>آخر طلب في اتجاهه إلى أبعد طلب بالطرف الآخر</strong></span><span class="en-only">Like C-SCAN but jumps from last request in direction directly to first request at opposite end</span></td>
+            <td><span class="ar-only">يجمع تجانس <bdi dir="ltr">C-SCAN</bdi> مع توفير المسافة في <bdi dir="ltr">LOOK</bdi></span><span class="en-only">Combines C-SCAN uniformity with LOOK efficiency</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ================================================================
+         SECTION 3: STAR INTERACTIVE DISK HEAD-MOVEMENT SIMULATOR
+         ================================================================ -->
+    <section class="sec-card" id="sec-sim">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">03</span>
+          <h2>
+            <span class="ar-only">محاكي حركة رأس القرص التفاعلي وورقة الحساب (MathML)</span>
+            <span class="en-only">STAR Interactive Disk Head-Movement Graph &amp; MathML Worksheet</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="pretrain-card">
+        <div class="pretrain-title"><span class="ar-only">⏱️ كيف تستخدم المحاكي (5 ثواني)</span><span class="en-only">⏱️ How to Use This Simulator</span></div>
+        <p id="ch07-ux-hint" style="margin:0;">
+          <span class="ar-only">اختر مثال السلايد (6 أو 13) أو اضغط <strong>🎲 طابور عشوائي</strong>، ثم بدل بين الخوارزميات الست (<bdi dir="ltr">FCFS / SSTF / SCAN / C-SCAN / LOOK / C-LOOK</bdi>). في وضع <strong>ورني أول</strong> تتبع حركة الذراع خطوة بخطوة مع ورقة المعادلات؛ وفي وضع <strong>جرب بيدك</strong> احسب مجموع الأسطوانات (<bdi dir="ltr">Total Head Movement</bdi>) وتأكد من حلك فورا!</span>
+          <span class="en-only">Pick Slide 6, Slide 13, or Random Queue, then switch between all 6 algorithms. Watch Demo animates every cylinder hop with a full MathML sum; Run Yourself grades your calculated Total Head Movement &amp; visit order.</span>
+        </p>
+      </div>
+
+      <div class="sim-shell" id="ch07-disk-sim">
+        <div class="sim-toolbar">
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" id="d7-mode-demo" aria-pressed="true"><span class="ar-only">👁️ ورني أول</span><span class="en-only">👁️ Watch Demo</span></button>
+            <button type="button" class="btn" id="d7-mode-diy" aria-pressed="false"><span class="ar-only">✍️ جرب بيدك</span><span class="en-only">✍️ Run Yourself</span></button>
+            <button type="button" class="btn" id="d7-preset-s6"><span class="ar-only">مثال السلايد 6 (0–199)</span><span class="en-only">Slide 6 (0–199)</span></button>
+            <button type="button" class="btn" id="d7-preset-s13"><span class="ar-only">سؤال السلايد 13 (0–4999)</span><span class="en-only">Slide 13 (0–4999)</span></button>
+            <button type="button" class="btn" id="d7-random"><span class="ar-only">🎲 طابور عشوائي</span><span class="en-only">🎲 Random Queue</span></button>
+          </div>
+          <div class="sim-btn-row">
+            <select id="d7-algo" aria-label="Disk Scheduling Algorithm" style="min-height:42px;padding:6px 10px;background:var(--bg-card);color:var(--ink);border:1px solid var(--border-strong);border-radius:3px;font-family:var(--font-mono);font-weight:700;">
+              <option value="FCFS">FCFS</option>
+              <option value="SSTF">SSTF</option>
+              <option value="SCAN" selected>SCAN (Elevator)</option>
+              <option value="CSCAN">C-SCAN</option>
+              <option value="LOOK">LOOK</option>
+              <option value="CLOOK">C-LOOK</option>
+            </select>
+            <select id="d7-dir" aria-label="Initial Head Direction" style="min-height:42px;padding:6px 10px;background:var(--bg-card);color:var(--ink);border:1px solid var(--border-strong);border-radius:3px;font-family:var(--font-mono);font-weight:700;">
+              <option value="down">← Down (toward 0)</option>
+              <option value="up">→ Up (toward Max)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sim-stage">
+          <div id="d7-info-bar" class="sub-card" style="margin-bottom:12px;font-family:var(--font-mono);font-size:0.86rem;"></div>
+          <svg id="d7-svg" class="sim-canvas interactive-svg" viewBox="0 0 820 320" role="img" aria-label="Disk Head Movement Graph"></svg>
+
+          <!-- Demo Playback Controls -->
+          <div id="d7-demo-controls" class="sim-btn-row" style="margin-top:12px;">
+            <button type="button" class="btn" id="d7-prev"><span class="ar-only">السابق</span><span class="en-only">Prev</span></button>
+            <span id="d7-step-badge" style="font-family:var(--font-mono);font-size:0.86rem;">0 / 0</span>
+            <button type="button" class="btn btn-primary" id="d7-next"><span class="ar-only">الخطوة التالية</span><span class="en-only">Next Hop</span></button>
+            <button type="button" class="btn btn-cyan" id="d7-all"><span class="ar-only">عرض المسار كامل</span><span class="en-only">Show Full Path</span></button>
+          </div>
+
+          <!-- DIY Exam Paper Panel (hidden in Demo mode per Rule 25) -->
+          <div id="d7-diy-panel" class="exam-paper" hidden>
+            <div class="exam-paper-head">
+              <span><span class="ar-only">ورقة الحل اليدوي — احسب حركة رأس القرص</span><span class="en-only">Pen-and-Paper Disk Scheduling Check</span></span>
+              <span id="d7-diy-score" style="font-family:var(--font-mono);"></span>
+            </div>
+                  <div class="grid-2">
+              <div>
+                <label for="d7-ans-next" style="display:block;font-weight:700;margin-bottom:6px;"><span class="ar-only">1. أول أسطوانة يزورها الرأس بعد البداية:</span><span class="en-only">1. First cylinder visited after Start:</span></label>
+                <input type="number" id="d7-ans-next" placeholder="Enter cylinder #" style="width:100%;" />
+              </div>
+              <div>
+                <label for="d7-ans-total" style="display:block;font-weight:700;margin-bottom:6px;"><span class="ar-only">2. مجموع حركة الرأس الكلي (<bdi dir="ltr">Total Cylinders</bdi>):</span><span class="en-only">2. Total Head Movement (cylinders):</span></label>
+                <input type="number" id="d7-ans-total" placeholder="Enter total cylinders" style="width:100%;" />
+              </div>
+            </div>
+            <div class="sim-btn-row" style="margin-top:12px;">
+              <button type="button" class="btn btn-primary" id="d7-check"><span class="ar-only">تحقق من حلي</span><span class="en-only">Check Answer</span></button>
+              <button type="button" class="btn" id="d7-reveal"><span class="ar-only">اكشف الحل والخطوات</span><span class="en-only">Reveal Full Trace</span></button>
+            </div>
+          </div>
+
+          <!-- Ruled Exam-Paper MathML Formula -> Substitution -> Result -->
+          <div id="d7-math-paper" class="exam-paper"></div>
+        </div>
+
+        <div class="sim-log" id="d7-log"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 4: SINGLE-SLIDE TRAPS (#sec-traps)
+         ================================================================ -->
+    <section class="sec-card" id="sec-traps">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num is-trap">TRAPS</span>
+          <h2><span class="ar-only">فخاخ الشريحة الواحدة في جدولة القرص</span><span class="en-only">Single-Slide Traps in Disk Scheduling</span></h2>
+        </div>
+      </div>
+
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 1 — كيف تعرف اتجاه الحركة الابتدائي في <bdi dir="ltr">SCAN / LOOK</bdi>؟</span><span class="en-only">Trap 1 — Finding Initial Direction from "Previous Request":</span></strong>
+        <span class="ar-only">في سؤال السلايد 13 قالك: "الرأس الآن عند <strong>143</strong> والطلب السابق كان عند <strong>125</strong>". بما أن <code>125 → 143</code> يعني الرأس يتحرك <strong>تصاعديا نحو 4999</strong>!</span>
+        <span class="en-only">Slide 13 states: current head = 143, previous request = 125. Since 125 → 143 is increasing, the head is moving UP toward 4999!</span>
+      </div>
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 2 — <bdi dir="ltr">SCAN</bdi> يلمس طرف القرص، أما <bdi dir="ltr">LOOK</bdi> يعكس عند آخر طلب!</span><span class="en-only">Trap 2 — SCAN Hits Disk Boundary (0 or Max); LOOK Does NOT:</span></strong>
+        <span class="ar-only">في <bdi dir="ltr">SCAN</bdi> لازم توصل للأسطوانة <code>0</code> (أو <code>max</code>) قبل ما تعكس حتى لو ما عليها طلب، وتحسب مسافتها في المجموع. أما في <bdi dir="ltr">LOOK / C-LOOK</bdi> تعكس فورا عند آخر طلب!</span>
+        <span class="en-only">SCAN must travel all the way to cylinder 0 (or max) before reversing; LOOK reverses immediately at the last pending request.</span>
+      </div>
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 3 — تجويع <bdi dir="ltr">SSTF</bdi>:</span><span class="en-only">Trap 3 — SSTF Starvation:</span></strong>
+        <span class="ar-only"><bdi dir="ltr">SSTF</bdi> هي نسخة <bdi dir="ltr">SJF</bdi> على القرص: لو وصلت طلبات قريبة باستمرار، الطلبات البعيدة قد تنتظر للأبد (<bdi dir="ltr">Starvation</bdi>).</span>
+        <span class="en-only">SSTF is a form of SJF and can starve distant cylinders if nearby requests keep arriving.</span>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 5: FLASHCARDS & PRACTICE MCQS
+         ================================================================ -->
+    <section class="sec-card" id="sec-practice">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">04</span>
+          <h2><span class="ar-only">بطاقات المراجعة وأسئلة الاختبار</span><span class="en-only">Flashcards &amp; Practice Questions</span></h2>
+        </div>
+        <button type="button" class="btn" data-mark-mastered="ch07"><span class="ar-only">✓ تم إتقان الفصل 07</span><span class="en-only">✓ Mark Ch 07 Mastered</span></button>
+      </div>
+
+      <div class="flashcard-grid" style="margin-bottom:20px;">
+        <div class="flashcard">
+          <div class="fc-front"><strong><bdi dir="ltr">SCAN vs C-SCAN</bdi></strong><div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div></div>
+          <div class="fc-back"><span class="ar-only">SCAN يخدم بالذهاب والعودة؛ C-SCAN يخدم باتجاه واحد فقط ثم يقفز للبداية فيعطي زمن انتظار أكثر تجانسا.</span><span class="en-only">SCAN services in both directions; C-SCAN services one way and wraps to start for more uniform wait times.</span></div>
+        </div>
+        <div class="flashcard">
+          <div class="fc-front"><strong><bdi dir="ltr">Positioning Time</bdi></strong><div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div></div>
+          <div class="fc-back"><span class="ar-only">Positioning Time = Seek Time (تحريك الذراع للأسطوانة) + Rotational Latency (دوران القطاع تحت الرأس).</span><span class="en-only">Positioning Time = Seek Time + Rotational Latency.</span></div>
+        </div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">س1: أي خوارزمية جدولة قرص تعتبر نسخة من <bdi dir="ltr">SJF</bdi> وقد تسبب تجويعا (<bdi dir="ltr">Starvation</bdi>) للطلبات البعيدة؟</span><span class="en-only">Q1: Which disk scheduling algorithm is a form of SJF and may cause starvation?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="0"><bdi dir="ltr">A) FCFS</bdi></button>
+          <button type="button" class="mcq-opt" data-correct="1"><bdi dir="ltr">B) SSTF (Shortest Seek Time First)</bdi></button>
+          <button type="button" class="mcq-opt" data-correct="0"><bdi dir="ltr">C) C-SCAN</bdi></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <bdi dir="ltr">SSTF</bdi> تختار الأقرب دائما، لذا قد تتجوع الطلبات البعيدة إذا توالت طلبات قريبة.</span><span class="en-only">Correct! SSTF always picks the closest request, potentially starving distant ones.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">س2: إذا كان رأس القرص عند الأسطوانة 53 ويتجه نزولا نحو 0، والطابور (0–199) هو <code>98, 183, 37, 122, 14, 124, 65, 67</code>. كم مجموع حركة الرأس في <bdi dir="ltr">SCAN</bdi>؟</span><span class="en-only">Q2: Head at 53 moving toward 0, queue (0–199) = 98, 183, 37, 122, 14, 124, 65, 67. Total movement under SCAN?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="0"><bdi dir="ltr">A) 640</bdi></button>
+          <button type="button" class="mcq-opt" data-correct="1"><bdi dir="ltr">B) 236 (53→0 = 53, ثم 0→183 = 183 ← المجموع 236، أو 208 لو توقف عند 14 في LOOK!)</bdi></button>
+          <button type="button" class="mcq-opt" data-correct="0"><bdi dir="ltr">C) 183</bdi></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! في <bdi dir="ltr">SCAN</bdi> يلمس 0: <code>(53−0) + (183−0) = 236</code>، أما في <bdi dir="ltr">LOOK</bdi> يعكس عند 14: <code>(53−14) + (183−14) = 208</code> (انتبه للفرق الدقيق بين 236 و 208!).</span><span class="en-only">Correct! Touching 0 gives (53−0)+(183−0)=236; reversing at 14 (LOOK) gives (53−14)+(183−14)=208.</span></div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>CPCS 361 · Chapter 07 · Mass Storage &amp; Disk Scheduling</span>
+      <span><a href="ch08-files-io-security.html"><span class="ar-only">الفصل التالي: 08 · إدارة الملفات و I/O والأمن ★ ←</span><span class="en-only">Next: Ch 08 Files, I/O &amp; Security ★ →</span></a></span>
+    </footer>
+  </main>
+
+  <script src="../os-ui.js"></script>
+  <script src="sim-ch07.js"></script>
+</body>
+</html>

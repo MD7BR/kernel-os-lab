@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-battle="0" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPCS 361 · الفصل 08 — إدارة الملفات، أنظمة I/O، والأمن والخصوصية</title>
+  <link rel="icon" type="image/jpeg" href="../assets/logo-mark.jpg" />
+  <link rel="stylesheet" href="../os-kernel.css" />
+</head>
+<body data-chapter="ch08">
+
+  <!-- Persistent Kernel Monitor Topbar -->
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="kernel-mark"><img src="../assets/logo-mark.jpg" alt="OS 361" /></span>
+      <span class="topbar-title">
+        <span class="ar-only">الفصل 08 · إدارة الملفات و I/O والأمن ★</span>
+        <span class="en-only">Ch 08 · File Systems, I/O &amp; Security ★</span>
+      </span>
+    </a>
+
+    <div class="topbar-controls">
+      <div class="seg-group" role="group" aria-label="Language and study mode">
+        <button type="button" class="seg-btn" data-mode="ar" aria-pressed="true">عربي</button>
+        <button type="button" class="seg-btn" data-mode="en" aria-pressed="false">English</button>
+        <button type="button" class="seg-btn" data-mode="battle" aria-pressed="false">الزبدة</button>
+      </div>
+      <button type="button" class="icon-btn" data-open-cheat aria-label="Open OS Formula Sheet">
+        <span class="ar-only">📐 القوانين</span>
+        <span class="en-only">📐 Formulas</span>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"><span class="ar-only">☀️ ورقة مواصفات</span><span class="en-only">☀️ Spec Sheet</span></button>
+    </div>
+  </header>
+
+  <!-- Chronological Chapter Rail -->
+  <nav class="chapter-rail" aria-label="Course chapters">
+    <a class="rail-link" href="../index.html"><span class="ar-only">← فهرس المادة</span><span class="en-only">← Index</span></a>
+    <a class="rail-link" href="ch01-os-intro-processes.html">01 · <bdi dir="ltr">Intro &amp; Procs</bdi></a>
+    <a class="rail-link" href="ch02-cpu-scheduling.html">02 · <bdi dir="ltr">CPU Sched</bdi></a>
+    <a class="rail-link" href="ch03-synchronization-semaphores.html">03 · <bdi dir="ltr">Sync &amp; Sem</bdi></a>
+    <a class="rail-link" href="ch04-deadlocks-bankers.html">04 · <bdi dir="ltr">Deadlocks ★</bdi></a>
+    <a class="rail-link" href="ch05-main-memory-paging.html">05 · <bdi dir="ltr">Memory &amp; TLB ★</bdi></a>
+    <a class="rail-link" href="ch06-virtual-memory.html">06 · <bdi dir="ltr">Virtual Mem ★</bdi></a>
+    <a class="rail-link" href="ch07-mass-storage-disk.html">07 · <bdi dir="ltr">Disk Sched ★</bdi></a>
+    <a class="rail-link is-active" href="ch08-files-io-security.html">08 · <bdi dir="ltr">Files / I/O / Sec ★</bdi></a>
+    <a class="rail-link is-exam" href="exam-simulator.html"><span class="ar-only">محاكي الاختبار</span><span class="en-only">Exam Sim</span></a>
+  </nav>
+
+  <main class="os-wrap">
+
+    <div class="battle-banner" role="status">
+      <span>⚡ وضع الزبدة شغال — تخصيص الملفات، Polling/IRQ/DMA، وتصنيف تهديدات الأمن + المحاكي. اضغط <kbd>L</kbd> للرجوع.</span>
+    </div>
+
+    <!-- Hero -->
+    <section class="spec-hero">
+      <div class="reg-bar">
+        <span>CPCS 361 · CHAPTER 08 · DECKS 20–22 (98 SLIDES)</span>
+        <span class="state-pill">POST-SEMAPHORES FINAL CORE ★</span>
+      </div>
+      <div class="hero-body">
+        <div class="reg-code-box">
+          <span>CH</span>
+          <strong>08</strong>
+        </div>
+        <div>
+          <h1>
+            <span class="ar-only">إدارة الملفات، أنظمة <bdi dir="ltr">I/O</bdi> (<bdi dir="ltr">Polling / IRQ / DMA</bdi>)، والأمن والخصوصية</span>
+            <span class="en-only">File Management, I/O Systems &amp; OS Security / Privacy</span>
+          </h1>
+          <p class="hero-lead prose-long">
+            <span class="ar-only">
+              الجزء الأخير من المنهج يربط نظام التشغيل بالعالم الخارجي: كيف يخزن النظام الملفات على القرص (<bdi dir="ltr">Contiguous / Linked / Indexed</bdi>)، كيف يتفاهم المعالج مع الأجهزة بدون ما يضيع وقته (<bdi dir="ltr">Polling → Interrupts → DMA</bdi>)، وكيف يحمي النظام من الثغرات وهجمات البرامج والشبكات.
+            </span>
+            <span class="en-only">
+              Complete synthesis of Decks 20–22: File Allocation Methods (Contiguous, Linked, Indexed/i-node), Directory Structures, I/O Transfer Mechanics (Polling vs Interrupts vs DMA, Buffering/Caching/Spooling), and Security Threats &amp; Defenses.
+            </span>
+          </p>
+        </div>
+      </div>
+      <div class="spec-grid-4">
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">الملفات</span><span class="en-only">File Systems</span></div>
+          <div class="spec-val"><bdi dir="ltr">Deck 20 (27 Slides)</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">الإدخال والإخراج</span><span class="en-only">I/O Management</span></div>
+          <div class="spec-val"><bdi dir="ltr">Deck 21 (30 Slides)</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">الأمن والخصوصية</span><span class="en-only">Security</span></div>
+          <div class="spec-val"><bdi dir="ltr">Deck 22 (41 Slides)</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">المحاكي التفاعلي</span><span class="en-only">Simulator</span></div>
+          <div class="spec-val"><bdi dir="ltr">File Alloc + Block Map</bdi></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 1: FILE MANAGEMENT & ALLOCATION METHODS
+         ================================================================ -->
+    <section class="sec-card" id="sec-files">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">01</span>
+          <h2>
+            <span class="ar-only">إدارة الملفات، الدلائل (<bdi dir="ltr">Directories</bdi>)، وطرق تخصيص القرص</span>
+            <span class="en-only">File Management, Directory Structures &amp; Disk Allocation Methods</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="sub-card">
+          <h3><span class="ar-only">خصائص الملف و <bdi dir="ltr">Open-File Table</bdi></span><span class="en-only">File Attributes &amp; Open-File Table</span></h3>
+          <ul>
+            <li><span class="ar-only"><strong>خصائص الملف:</strong> الاسم (المعلومة الوحيدة المقروءة للبشر)، المعرف (<bdi dir="ltr">Identifier</bdi>)، النوع، الموقع، الحجم، الحماية (<bdi dir="ltr">RWX</bdi>: مالك <code>7=111</code>، مجموعة <code>6=110</code>، عام <code>1=001</code>)، والوقت/التاريخ.</span><span class="en-only">Attributes: Name (only human-readable field), Identifier, Type, Location, Size, Protection (UNIX RWX: 7=111, 6=110, 1=001), timestamps.</span></li>
+            <li><span class="ar-only"><strong>جدول الملفات المفتوحة:</strong> يحفظ <bdi dir="ltr">File Pointer</bdi> (لكل عملية)، <bdi dir="ltr">File-Open Count</bdi> (كم عملية فاتحة الملف ليحذف من الجدول عند إغلاق آخرها)، الموقع على القرص، وحقوق الوصول.</span><span class="en-only">Open-file table tracks per-process file pointer, file-open count, cached disk location, and access rights.</span></li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3><span class="ar-only">هياكل الدلائل (<bdi dir="ltr">Directories</bdi>)</span><span class="en-only">Directory Structures</span></h3>
+          <ul>
+            <li><strong><bdi dir="ltr">Single-Level</bdi>:</strong> <span class="ar-only">مجلد واحد لكل المستخدمين — مشاكل بالتسمية والتجميع.</span><span class="en-only">One folder for all users — naming &amp; grouping collisions.</span></li>
+            <li><strong><bdi dir="ltr">Two-Level</bdi>:</strong> <span class="ar-only">مجلد لكل مستخدم — يحل تكرار الأسماء لكن بدون تجميع فرعي.</span><span class="en-only">Per-user folder — solves naming, no grouping.</span></li>
+            <li><strong><bdi dir="ltr">Tree-Structured</bdi>:</strong> <span class="ar-only">شجرة مجلدات فرعية منظمة بمسارات مطلقة ونسبية.</span><span class="en-only">Hierarchical subdirectories with full/relative paths.</span></li>
+            <li><strong><bdi dir="ltr">Acyclic-Graph</bdi>:</strong> <span class="ar-only">يسمح بمشاركة نفس الملف أو المجلد بين عدة مسارات (<bdi dir="ltr">Links</bdi>).</span><span class="en-only">Allows shared subdirectories and files via links.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th><span class="ar-only">طريقة التخصيص</span><span class="en-only">Allocation Method</span></th>
+            <th><span class="ar-only">آلية التخزين</span><span class="en-only">Mechanism</span></th>
+            <th><span class="ar-only">الميزة الأساسية</span><span class="en-only">Advantage</span></th>
+            <th><span class="ar-only">العيب الأساسي</span><span class="en-only">Disadvantage</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><bdi dir="ltr">Contiguous</bdi></strong></td>
+            <td><span class="ar-only">بلوكات متجاورة (نحفظ فقط <code>start</code> و <code>length</code>)؛ التحويل: <code>Q = LA / 512</code> → البلوك <code>start + Q</code> والإزاحة <code>R</code></span><span class="en-only">Contiguous blocks (start + length); Block = start + ⌊LA/512⌋, offset = R</span></td>
+            <td><span class="ar-only">أسرع أداء للقراءة المتسلسلة والمباشرة (<bdi dir="ltr">Direct Access</bdi>)</span><span class="en-only">Fastest sequential &amp; direct access</span></td>
+            <td><span class="ar-only">تجزئة خارجية (<bdi dir="ltr">External Fragmentation</bdi>) وصعوبة توسع حجم الملف</span><span class="en-only">External fragmentation, hard file growth, needs compaction</span></td>
+          </tr>
+          <tr>
+            <td><strong><bdi dir="ltr">Linked</bdi></strong></td>
+            <td><span class="ar-only">قائمة مترابطة من البلوكات؛ كل بلوك فيه مؤشر للتالي وتنتهي بـ <code>nil</code></span><span class="en-only">Linked list of blocks; each holds pointer to next, ends in nil</span></td>
+            <td><span class="ar-only">لا تجزئة خارجية أبدا والملف يكبر بحرية</span><span class="en-only">Zero external fragmentation; easy growth</span></td>
+            <td><span class="ar-only">وصول عشوائي بطيء جدا + ضعف الموثوقية لو تلف مؤشر واحد</span><span class="en-only">Slow random access (many seeks) &amp; broken pointer loses tail</span></td>
+          </tr>
+          <tr>
+            <td><strong><bdi dir="ltr">Indexed</bdi> (<bdi dir="ltr">i-node</bdi>)</strong></td>
+            <td><span class="ar-only">كل ملف له <strong><bdi dir="ltr">Index Block</bdi></strong> يجمع مؤشرات كل بلوكات بياناته</span><span class="en-only">Dedicated index block holding pointers to all data blocks</span></td>
+            <td><span class="ar-only">يدعم الوصول المباشر السريع + بدون تجزئة خارجية</span><span class="en-only">Supports fast direct access with zero external fragmentation</span></td>
+            <td><span class="ar-only">مساحة إضافية (<bdi dir="ltr">Overhead</bdi>) لبلوك الفهرس حتى للملفات الصغيرة</span><span class="en-only">Index block space overhead for small files</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <!-- UNIX i-node Indexed Allocation SVG (Silberschatz Fig 12.7) -->
+      <div style="overflow-x:auto; direction:ltr; margin:16px 0 6px;">
+        <svg viewBox="0 0 740 208" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UNIX i-node Indexed Allocation Structure" style="width:100%; max-width:740px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <rect x="4" y="4" width="732" height="200" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <text x="370" y="23" text-anchor="middle" fill="var(--green-ink)" font-size="11" font-weight="800">UNIX I-NODE COMBINED INDEXED ALLOCATION (DIRECT + SINGLE / DOUBLE / TRIPLE INDIRECT)</text>
+          <!-- i-node column -->
+          <rect x="22" y="38" width="154" height="154" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <rect x="22" y="38" width="154" height="32" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.2"/>
+          <text x="99" y="58" text-anchor="middle" fill="var(--green-ink)" font-size="10" font-weight="800">i-node Metadata</text>
+          <text x="99" y="84" text-anchor="middle" fill="var(--ink)" font-size="9.5">12 Direct Pointers</text>
+          <line x1="22" y1="94" x2="176" y2="94" stroke="var(--border)"/>
+          <text x="99" y="112" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5" font-weight="700">Single Indirect →</text>
+          <line x1="22" y1="124" x2="176" y2="124" stroke="var(--border)"/>
+          <text x="99" y="142" text-anchor="middle" fill="var(--amber-ink)" font-size="9.5" font-weight="700">Double Indirect →</text>
+          <line x1="22" y1="154" x2="176" y2="154" stroke="var(--border)"/>
+          <text x="99" y="176" text-anchor="middle" fill="var(--red-ink)" font-size="9.5" font-weight="700">Triple Indirect →</text>
+          <!-- Direct Blocks -->
+          <line x1="176" y1="80" x2="256" y2="62" stroke="var(--green)" stroke-width="1.8"/>
+          <rect x="256" y="42" width="124" height="36" rx="3" fill="var(--bg-card)" stroke="var(--green)" stroke-width="1.8"/>
+          <text x="318" y="64" text-anchor="middle" fill="var(--green-ink)" font-size="10" font-weight="800">Data Blocks [0..11]</text>
+          <!-- Single Indirect -->
+          <line x1="176" y1="108" x2="256" y2="108" stroke="var(--cyan)" stroke-width="1.8"/>
+          <rect x="256" y="92" width="110" height="32" rx="3" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/>
+          <text x="311" y="112" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5" font-weight="700">Index Block</text>
+          <line x1="366" y1="108" x2="430" y2="108" stroke="var(--cyan)" stroke-width="1.8"/>
+          <rect x="430" y="92" width="116" height="32" rx="3" fill="var(--bg-card)" stroke="var(--green)" stroke-width="1.6"/>
+          <text x="488" y="112" text-anchor="middle" fill="var(--ink)" font-size="9.5">Data Blocks</text>
+          <!-- Double Indirect -->
+          <line x1="176" y1="140" x2="256" y2="144" stroke="var(--amber)" stroke-width="1.8"/>
+          <rect x="256" y="132" width="110" height="28" rx="3" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="1.8"/>
+          <text x="311" y="150" text-anchor="middle" fill="var(--amber-ink)" font-size="9.5" font-weight="700">Outer Index</text>
+          <line x1="366" y1="146" x2="430" y2="146" stroke="var(--amber)" stroke-width="1.8"/>
+          <rect x="430" y="132" width="110" height="28" rx="3" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.6"/>
+          <text x="485" y="150" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5">Inner Index</text>
+          <line x1="540" y1="146" x2="594" y2="146" stroke="var(--amber)" stroke-width="1.8"/>
+          <rect x="594" y="132" width="116" height="28" rx="3" fill="var(--bg-card)" stroke="var(--green)" stroke-width="1.6"/>
+          <text x="652" y="150" text-anchor="middle" fill="var(--ink)" font-size="9.5">Data Blocks</text>
+          <!-- Triple Indirect -->
+          <line x1="176" y1="174" x2="256" y2="178" stroke="var(--red)" stroke-width="1.8"/>
+          <rect x="256" y="166" width="454" height="24" rx="3" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.4"/>
+          <text x="483" y="182" text-anchor="middle" fill="var(--red-ink)" font-size="9.5" font-weight="700">3 Levels of Index Blocks → Huge Files (TB+ scale, zero external fragmentation)</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 2: INTERACTIVE FILE ALLOCATION SIMULATOR (SIM-CH08)
+         ================================================================ -->
+    <section class="sec-card" id="sec-sim">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">02</span>
+          <h2>
+            <span class="ar-only">محاكي تخصيص الملفات على القرص (<bdi dir="ltr">Contiguous / Linked / Indexed</bdi>)</span>
+            <span class="en-only">Interactive File Allocation &amp; Block Mapping Simulator</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="pretrain-card">
+        <div class="pretrain-title"><span class="ar-only">⏱️ كيف تستخدم المحاكي</span><span class="en-only">⏱️ How to Use This Simulator</span></div>
+        <p style="margin:0;">
+          <span class="ar-only">بدل بين طرق التخصيص الثلاث (<bdi dir="ltr">Contiguous / Linked / Indexed</bdi>) لتشوف كيف تتوزع بلوكات الملف على شبكة القرص (16 بلوك)، ثم في <strong>جرب بيدك</strong> احسب رقم البلوك الفيزيائي والإزاحة (<bdi dir="ltr">Q, R</bdi>) لعنوان منطقي <bdi dir="ltr">LA</bdi> معطى!</span>
+          <span class="en-only">Switch between Contiguous, Linked, and Indexed allocation to inspect how blocks map on a 16-block disk, then use Run Yourself to solve Contiguous Logical-to-Physical block mapping (Q, R).</span>
+        </p>
+      </div>
+
+      <div class="sim-shell" id="ch08-file-sim">
+        <div class="sim-toolbar">
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" id="f8-mode-demo" aria-pressed="true"><span class="ar-only">👁️ ورني أول</span><span class="en-only">👁️ Watch Demo</span></button>
+            <button type="button" class="btn" id="f8-mode-diy" aria-pressed="false"><span class="ar-only">✍️ جرب بيدك</span><span class="en-only">✍️ Run Yourself</span></button>
+            <button type="button" class="btn" id="f8-random"><span class="ar-only">🎲 مثال عشوائي</span><span class="en-only">🎲 Random LA</span></button>
+          </div>
+          <div class="sim-btn-row">
+            <select id="f8-method" aria-label="Allocation Method" style="min-height:42px;padding:6px 10px;background:var(--bg-card);color:var(--ink);border:1px solid var(--border-strong);border-radius:3px;font-family:var(--font-mono);font-weight:700;">
+              <option value="contiguous">Contiguous Allocation</option>
+              <option value="linked">Linked Allocation</option>
+              <option value="indexed">Indexed Allocation (i-node)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sim-stage">
+          <svg id="f8-svg" class="sim-canvas interactive-svg" viewBox="0 0 820 220" role="img" aria-label="Disk Block Allocation Grid"></svg>
+
+          <div id="f8-diy-panel" class="exam-paper" hidden>
+            <div class="exam-paper-head">
+              <span><span class="ar-only">تحويل العنوان المنطقي (<bdi dir="ltr">LA</bdi>) في <bdi dir="ltr">Contiguous</bdi> (حجم البلوك = 512 بايت)</span><span class="en-only">Contiguous Logical-to-Physical Block Mapping (Block = 512B)</span></span>
+              <span id="f8-diy-score" style="font-family:var(--font-mono);"></span>
+            </div>
+            <p id="f8-diy-prompt" style="font-weight:700;margin-top:0;"></p>
+            <div class="grid-2">
+              <div>
+                <label for="f8-ans-blk" style="display:block;font-weight:700;margin-bottom:6px;"><span class="ar-only">1. رقم البلوك الفيزيائي (<bdi dir="ltr">Start + Q</bdi>):</span><span class="en-only">1. Physical Block (Start + Q):</span></label>
+                <input type="number" id="f8-ans-blk" placeholder="Enter block #" style="width:100%;" />
+              </div>
+              <div>
+                <label for="f8-ans-off" style="display:block;font-weight:700;margin-bottom:6px;"><span class="ar-only">2. الإزاحة داخل البلوك (<bdi dir="ltr">R = LA mod 512</bdi>):</span><span class="en-only">2. Offset inside Block (R):</span></label>
+                <input type="number" id="f8-ans-off" placeholder="Enter offset bytes" style="width:100%;" />
+              </div>
+            </div>
+            <div class="sim-btn-row" style="margin-top:12px;">
+              <button type="button" class="btn btn-primary" id="f8-check"><span class="ar-only">تحقق</span><span class="en-only">Check</span></button>
+              <button type="button" class="btn" id="f8-reveal"><span class="ar-only">اكشف الحل</span><span class="en-only">Reveal</span></button>
+            </div>
+          </div>
+
+          <div id="f8-math-paper" class="exam-paper"></div>
+        </div>
+
+        <div class="sim-log" id="f8-log"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 3: I/O SYSTEMS & SECURITY/PRIVACY
+         ================================================================ -->
+    <section class="sec-card" id="sec-io-sec">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">03</span>
+          <h2>
+            <span class="ar-only">أنظمة الإدخال والإخراج (<bdi dir="ltr">Polling / Interrupts / DMA</bdi>) والأمن والخصوصية</span>
+            <span class="en-only">I/O Transfer Methods &amp; OS Security Threats</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3><span class="ar-only">طرق نقل <bdi dir="ltr">I/O</bdi> وخدمات النواة</span><span class="en-only">I/O Transfer &amp; Kernel Services</span></h3>
+          <ul>
+            <li><strong><bdi dir="ltr">Polling (Busy-Wait)</bdi>:</strong> <span class="ar-only">المعالج يقرأ بت <code>busy</code> في سجل الحالة بتكرار — مقبول للأجهزة السريعة جدا ويهدر المعالج مع البطيئة.</span><span class="en-only">CPU loops reading status busy bit — okay for fast devices, wastes CPU on slow ones.</span></li>
+            <li><strong><bdi dir="ltr">Interrupts (IRQ)</bdi>:</strong> <span class="ar-only">الجهاز يرسل إشارة مقاطعة بعد الانتهاء؛ المعالج يفحصها بعد كل تعليمة ويحولها لـ <bdi dir="ltr">Interrupt Handler</bdi> عبر <bdi dir="ltr">Interrupt Vector</bdi> (منها <bdi dir="ltr">Maskable</bdi> و <bdi dir="ltr">Non-Maskable</bdi>).</span><span class="en-only">Device triggers IRQ; CPU dispatches handler via Interrupt Vector (maskable &amp; nonmaskable).</span></li>
+            <li><strong><span class="term-tip" data-tip-ar="نقل بيانات ضخمة مباشرة بين الجهاز والذاكرة بدون إشغال المعالج بايت ببايت" data-tip-en="Bypasses CPU for bulk transfers between I/O device and RAM via bus mastering"><bdi dir="ltr">DMA</bdi></span>:</strong> <span class="ar-only">متحكم <bdi dir="ltr">DMA</bdi> ينقل البيانات الضخمة مباشرة بين الجهاز والرام (<bdi dir="ltr">Bus Mastering / Cycle Stealing</bdi>) ويرسل مقاطعة واحدة فقط عند الانتهاء!</span><span class="en-only">DMA controller transfers bulk blocks directly to RAM (cycle stealing) and sends 1 interrupt when done.</span></li>
+            <li><strong><bdi dir="ltr">Buffering / Caching / Spooling</bdi>:</strong> <span class="ar-only"><bdi dir="ltr">Buffering</bdi> لمواءمة فرق السرعة/الحجم؛ <bdi dir="ltr">Caching</bdi> نسخة أسرع؛ <bdi dir="ltr">Spooling</bdi> صف مخرجات لجهاز لا يخدم إلا طلبا واحدا مثل الطابعة!</span><span class="en-only">Buffering handles speed/size mismatch; Caching stores fast copy; Spooling queues output for single-request devices (printer).</span></li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3><span class="ar-only">الأمن والخصوصية (<bdi dir="ltr">Security &amp; Privacy</bdi>)</span><span class="en-only">Security Violations &amp; Threats</span></h3>
+          <ul>
+            <li><span class="ar-only"><strong>فئات الانتهاك الخمس:</strong> السرية (<bdi dir="ltr">Confidentiality</bdi>: قراءة)، السلامة (<bdi dir="ltr">Integrity</bdi>: تعديل)، التوافر (<bdi dir="ltr">Availability</bdi>: تدمير)، سرقة الخدمة، وحجب الخدمة (<bdi dir="ltr">DoS / DDoS / SYN Flood</bdi>).</span><span class="en-only">5 Categories: Confidentiality, Integrity, Availability, Theft of Service, Denial of Service (SYN Flood / DDoS).</span></li>
+            <li><span class="ar-only"><strong>أساليب الهجوم:</strong> <bdi dir="ltr">Masquerading (Spoofing)</bdi>، <bdi dir="ltr">Replay</bdi>، <bdi dir="ltr">MITM</bdi>، <bdi dir="ltr">Session Hijacking</bdi>، و <bdi dir="ltr">Privilege Escalation</bdi>.</span><span class="en-only">Methods: Masquerading, Replay, MITM, Session Hijacking, Privilege Escalation.</span></li>
+            <li><span class="ar-only"><strong>تهديدات البرامج:</strong> <bdi dir="ltr">Trojan Horse</bdi> (يختبئ ببرنامج شرعي)، <bdi dir="ltr">Trap Door / Backdoor</bdi>، <bdi dir="ltr">Logic Bomb</bdi>، <bdi dir="ltr">Buffer Overflow</bdi> (يمنعه بت <bdi dir="ltr">Non-Executable</bdi> بجدول الصفحات)، والفرق بين <strong><bdi dir="ltr">Virus</bdi></strong> (يلتصق ببرنامج مضيف) و <strong><bdi dir="ltr">Worm</bdi></strong> (برنامج مستقل ينتشر تلقائيا عبر الشبكة!).</span><span class="en-only">Program threats: Trojan, Backdoor, Logic Bomb, Buffer Overflow (NX bit), Virus (attaches to host) vs Worm (standalone network propagator).</span></li>
+            <li><span class="ar-only"><strong>مستويات الحماية الأربعة:</strong> <bdi dir="ltr">Physical, Application, OS, Network</bdi> + توعية البشر ضد <bdi dir="ltr">Phishing / Social Engineering</bdi>.</span><span class="en-only">4 Levels: Physical, Application, OS, Network (+ user awareness against phishing).</span></li>
+          </ul>
+        </div>
+      </div>
+      <!-- Six-Step DMA Transfer Diagram SVG (Silberschatz Fig 13.5) -->
+      <div style="overflow-x:auto; direction:ltr; margin:16px 0 4px;">
+        <svg viewBox="0 0 760 202" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Six-Step Direct Memory Access (DMA) Transfer" style="width:100%; max-width:760px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <defs>
+            <marker id="dma-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--green)"/></marker>
+            <marker id="dma-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--cyan)"/></marker>
+            <marker id="dma-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--amber)"/></marker>
+            <marker id="dma-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--red)"/></marker>
+          </defs>
+          <rect x="4" y="4" width="752" height="194" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <text x="380" y="23" text-anchor="middle" fill="var(--cyan-ink)" font-size="11" font-weight="800">SILBERSCHATZ FIG. 13.5 · SIX-STEP DIRECT MEMORY ACCESS (DMA) TRANSFER</text>
+          <!-- CPU -->
+          <rect x="18" y="42" width="136" height="58" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <text x="86" y="65" text-anchor="middle" fill="var(--green-ink)" font-size="11" font-weight="800">CPU / Driver</text>
+          <text x="86" y="84" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">① Program DMA</text>
+          <!-- DMA Controller -->
+          <rect x="216" y="42" width="154" height="58" rx="4" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="2"/>
+          <text x="293" y="65" text-anchor="middle" fill="var(--amber-ink)" font-size="11" font-weight="800">DMA Controller</text>
+          <text x="293" y="84" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Addr X · Count C</text>
+          <!-- Disk Controller -->
+          <rect x="424" y="42" width="140" height="58" rx="4" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="2"/>
+          <text x="494" y="65" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="800">Disk Controller</text>
+          <text x="494" y="84" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">②–③ Stream Bytes</text>
+          <!-- Main Memory (RAM) -->
+          <rect x="612" y="42" width="130" height="58" rx="4" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/>
+          <text x="677" y="65" text-anchor="middle" fill="var(--cyan-ink)" font-size="11" font-weight="800">Main Memory</text>
+          <text x="677" y="84" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">④ Buffer @ X</text>
+          <!-- System Bus Bar -->
+          <rect x="18" y="138" width="724" height="16" rx="2" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.6"/>
+          <text x="380" y="150" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5" font-weight="800">SHARED SYSTEM BUS (DMA BUS MASTERING / CYCLE STEALING)</text>
+          <!-- Step 1: CPU -> DMA -->
+          <line x1="154" y1="62" x2="210" y2="62" stroke="var(--green)" stroke-width="2" marker-end="url(#dma-g)"/>
+          <text x="182" y="54" text-anchor="middle" fill="var(--green-ink)" font-size="8.5" font-weight="700">① X, C</text>
+          <!-- Step 2-3: DMA <-> Disk -->
+          <line x1="370" y1="60" x2="418" y2="60" stroke="var(--amber)" stroke-width="1.8" marker-end="url(#dma-a)"/>
+          <line x1="424" y1="80" x2="376" y2="80" stroke="var(--cyan)" stroke-width="1.8" marker-end="url(#dma-c)"/>
+          <text x="397" y="53" text-anchor="middle" fill="var(--amber-ink)" font-size="8">② Req</text>
+          <text x="397" y="93" text-anchor="middle" fill="var(--cyan-ink)" font-size="8">③ Data</text>
+          <!-- Step 4: DMA -> System Bus -> RAM -->
+          <line x1="293" y1="100" x2="293" y2="132" stroke="var(--cyan)" stroke-width="2.2" marker-end="url(#dma-c)"/>
+          <line x1="677" y1="138" x2="677" y2="106" stroke="var(--cyan)" stroke-width="2.2" marker-end="url(#dma-c)"/>
+          <text x="485" y="128" text-anchor="middle" fill="var(--cyan-ink)" font-size="9" font-weight="700">④ Direct RAM Write (C-- until C = 0)</text>
+          <!-- Step 5-6: DMA -> CPU 1 IRQ -->
+          <line x1="216" y1="84" x2="160" y2="84" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#dma-r)"/>
+          <text x="186" y="114" text-anchor="middle" fill="var(--red-ink)" font-size="8.5" font-weight="800">⑤–⑥ 1 IRQ</text>
+          <text x="380" y="182" text-anchor="middle" fill="var(--ink-muted)" font-size="9.2">CPU runs other processes during Steps 2–4; DMA interrupts CPU only ONCE when all C bytes finish!</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 4: SINGLE-SLIDE TRAPS (#sec-traps)
+         ================================================================ -->
+    <section class="sec-card" id="sec-traps">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num is-trap">TRAPS</span>
+          <h2><span class="ar-only">فخاخ الشريحة الواحدة في الملفات و I/O والأمن</span><span class="en-only">Single-Slide Traps in Files, I/O &amp; Security</span></h2>
+        </div>
+      </div>
+
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 1 — كل تعليمات <bdi dir="ltr">I/O</bdi> محمية (<bdi dir="ltr">Privileged</bdi>):</span><span class="en-only">Trap 1 — All I/O Instructions Are Privileged:</span></strong>
+        <span class="ar-only">لا يمكن لبرنامج المستخدم تنفيذ تعليمات <bdi dir="ltr">I/O</bdi> مباشرة؛ لازم تمر عبر <bdi dir="ltr">System Call</bdi> (وكذلك حماية عناوين <bdi dir="ltr">Memory-Mapped I/O</bdi>).</span>
+        <span class="en-only">User processes cannot execute I/O instructions directly; all I/O must go through system calls.</span>
+      </div>
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 2 — الفرق بين <bdi dir="ltr">Virus</bdi> و <bdi dir="ltr">Worm</bdi>:</span><span class="en-only">Trap 2 — Virus vs Worm:</span></strong>
+        <span class="ar-only">الفيروس (<bdi dir="ltr">Virus</bdi>) كود مدمج داخل برنامج شرعي ويحتاج تشغيله؛ أما الدودة (<bdi dir="ltr">Worm</bdi>) فبرنامج مستقل ينتشر تلقائيا عبر الشبكة بدون تدخل المستخدم!</span>
+        <span class="en-only">A Virus embeds inside a host program; a Worm is a standalone self-replicating executable spreading across networks automatically.</span>
+      </div>
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 3 — <bdi dir="ltr">Open by Default</bdi> مقابل <bdi dir="ltr">Secure by Default</bdi>:</span><span class="en-only">Trap 3 — Open by Default vs Secure by Default:</span></strong>
+        <span class="ar-only">الأنظمة المفتوحة افتراضيا تشغل الخدمات والمنافذ تلقائيا (أسهل لكن أخطر)، أما الآمنة افتراضيا فتغلق المنافذ حتى يفعلها المدير يدويا.</span>
+        <span class="en-only">Open-by-default enables ports automatically (riskier); Secure-by-default keeps ports closed until explicitly enabled.</span>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 5: FLASHCARDS & PRACTICE MCQS
+         ================================================================ -->
+    <section class="sec-card" id="sec-practice">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">04</span>
+          <h2><span class="ar-only">بطاقات المراجعة وأسئلة الاختبار</span><span class="en-only">Flashcards &amp; Practice Questions</span></h2>
+        </div>
+        <button type="button" class="btn" data-mark-mastered="ch08"><span class="ar-only">✓ تم إتقان الفصل 08</span><span class="en-only">✓ Mark Ch 08 Mastered</span></button>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">س1: أي طريقة تخصيص ملفات تدعم الوصول المباشر السريع بدون أي تجزئة خارجية (<bdi dir="ltr">External Fragmentation</bdi>)؟</span><span class="en-only">Q1: Which file allocation method supports direct access with ZERO external fragmentation?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="0"><bdi dir="ltr">A) Contiguous Allocation</bdi></button>
+          <button type="button" class="mcq-opt" data-correct="0"><bdi dir="ltr">B) Linked Allocation</bdi></button>
+          <button type="button" class="mcq-opt" data-correct="1"><bdi dir="ltr">C) Indexed Allocation (Index Block / i-node)</bdi></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <bdi dir="ltr">Indexed Allocation</bdi> تجمع المؤشرات في بلوك فهرس واحد، فتدعم الوصول المباشر بدون تجزئة خارجية.</span><span class="en-only">Correct! Indexed allocation provides direct access via the index block without external fragmentation.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">س2: ما التقنية الأنسب لنقل كتل بيانات ضخمة بين القرص والذاكرة بأقل إشغال للمعالج (<bdi dir="ltr">CPU</bdi>)؟</span><span class="en-only">Q2: Which I/O mechanism transfers bulk data between disk and RAM with minimal CPU overhead?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="0"><bdi dir="ltr">A) Polling (Busy-Wait)</bdi></button>
+          <button type="button" class="mcq-opt" data-correct="1"><bdi dir="ltr">B) Direct Memory Access (DMA)</bdi></button>
+          <button type="button" class="mcq-opt" data-correct="0"><bdi dir="ltr">C) Programmed byte-by-byte I/O</bdi></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <bdi dir="ltr">DMA</bdi> ينقل الكتلة كاملة مباشرة للذاكرة ويرسل مقاطعة واحدة فقط عند الانتهاء.</span><span class="en-only">Correct! DMA bypasses CPU byte-loops and interrupts once when the bulk transfer finishes.</span></div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>CPCS 361 · Chapter 08 · File Systems, I/O &amp; Security</span>
+      <span><a href="exam-simulator.html"><span class="ar-only">التالي: محاكي الاختبار التطبيقي الشامل لنظم التشغيل ←</span><span class="en-only">Next: Applied Comprehensive OS Exam Simulator →</span></a></span>
+    </footer>
+  </main>
+
+  <script src="../os-ui.js"></script>
+  <script src="sim-ch08.js"></script>
+</body>
+</html>

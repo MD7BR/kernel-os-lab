@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-battle="0" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPCS 361 · نظم التشغيل 1 — مرجع النواة ومراقب العتاد</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo-mark.jpg" />
+  <link rel="stylesheet" href="os-kernel.css" />
+</head>
+<body data-chapter="index">
+
+  <!-- Persistent Kernel Monitor Topbar -->
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">
+      <span class="kernel-mark"><img src="assets/logo-mark.jpg" alt="OS 361" /></span>
+      <span class="topbar-title">
+        <span class="ar-only">نظم التشغيل 1 · مرجع النواة ومراقب العتاد</span>
+        <span class="en-only">Operating Systems I · Kernel Spec Monitor</span>
+      </span>
+    </a>
+
+    <div class="topbar-controls">
+      <div class="seg-group" role="group" aria-label="Language and study mode">
+        <button type="button" class="seg-btn" data-mode="ar" aria-pressed="true">عربي</button>
+        <button type="button" class="seg-btn" data-mode="en" aria-pressed="false">English</button>
+        <button type="button" class="seg-btn" data-mode="battle" aria-pressed="false">الزبدة</button>
+      </div>
+      <button type="button" class="icon-btn" data-open-cheat aria-label="Open OS Formula Sheet">
+        <span class="ar-only">📐 القوانين</span>
+        <span class="en-only">📐 Formulas</span>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"><span class="ar-only">☀️ ورقة مواصفات</span><span class="en-only">☀️ Spec Sheet</span></button>
+    </div>
+  </header>
+
+  <!-- Chronological Chapter Rail (01 → 08 + Exam) -->
+  <nav class="chapter-rail" aria-label="Course chapters">
+    <a class="rail-link" href="../index.html"><span class="ar-only">← كل المواد</span><span class="en-only">← All Courses</span></a>
+    <a class="rail-link is-active" href="index.html"><span class="ar-only">فهرس المادة</span><span class="en-only">Course Map</span></a>
+    <a class="rail-link" href="chapters/ch01-os-intro-processes.html">01 · <bdi dir="ltr">Intro &amp; Procs</bdi></a>
+    <a class="rail-link" href="chapters/ch02-cpu-scheduling.html">02 · <bdi dir="ltr">CPU Sched</bdi></a>
+    <a class="rail-link" href="chapters/ch03-synchronization-semaphores.html">03 · <bdi dir="ltr">Sync &amp; Sem</bdi></a>
+    <a class="rail-link" href="chapters/ch04-deadlocks-bankers.html">04 · <bdi dir="ltr">Deadlocks ★</bdi></a>
+    <a class="rail-link" href="chapters/ch05-main-memory-paging.html">05 · <bdi dir="ltr">Memory &amp; TLB ★</bdi></a>
+    <a class="rail-link" href="chapters/ch06-virtual-memory.html">06 · <bdi dir="ltr">Virtual Mem ★</bdi></a>
+    <a class="rail-link" href="chapters/ch07-mass-storage-disk.html">07 · <bdi dir="ltr">Disk Sched ★</bdi></a>
+    <a class="rail-link" href="chapters/ch08-files-io-security.html">08 · <bdi dir="ltr">Files / I/O / Sec ★</bdi></a>
+    <a class="rail-link is-exam" href="chapters/exam-simulator.html"><span class="ar-only">محاكي الاختبار</span><span class="en-only">Exam Sim</span></a>
+  </nav>
+
+  <main class="os-wrap">
+
+    <div class="battle-banner" role="status">
+      <span>⚡ وضع الزبدة شغال — تشوف بس الخريطة، القوانين، والمحاكيات بدون حشو. اضغط <kbd>L</kbd> للتبديل.</span>
+    </div>
+
+    <!-- Hardware Spec-Sheet Hero -->
+    <section class="spec-hero">
+      <div class="reg-bar">
+        <span>CPCS 361 · OPERATING SYSTEMS I · 22 DECKS · 2,231 SLIDES SYNTHESIZED</span>
+        <span class="state-pill">KERNEL READY · 100% OFFLINE</span>
+      </div>
+      <div class="hero-body hero-scene">
+        <div class="reg-code-box">
+          <span>KERNEL</span>
+          <strong>361</strong>
+        </div>
+        <div>
+          <h1>
+            <span class="ar-only">نظم التشغيل 1 — مرجع المذاكرة والمحاكاة التفاعلية</span>
+            <span class="en-only">Operating Systems I — Kernel Spec &amp; Interactive Simulators</span>
+          </h1>
+          <p class="hero-lead prose-long">
+            <span class="ar-only">
+              منهج كامل مرتب زمنيا من الفصل 01 إلى 08 يغطي تفاصيل السلايدات الـ 2,231 بعمق: مراجعة مركزة لما قبل الميدتيرم (المقدمة والعمليات، جدولة المعالج، والتزامن والسيمافور 01–03)، وتغطية عميقة جدا لمحور الفاينل ما بعد السيمافور (<bdi dir="ltr">Deadlocks &amp; Banker's</bdi>، <bdi dir="ltr">Paging &amp; TLB</bdi>، <bdi dir="ltr">Virtual Memory</bdi>، <bdi dir="ltr">Disk Scheduling</bdi>، والملفات و <bdi dir="ltr">I/O</bdi> والأمن 04–08).
+            </span>
+            <span class="en-only">
+              A complete chronological study &amp; simulation workbench synthesizing all 2,231 slides: concise high-yield Pre-Midterm Base (Intro/Processes, CPU Scheduling, Synchronization/Semaphores 01–03) and deep Post-Semaphores Final Core (Deadlocks &amp; Banker's, Main Memory &amp; TLB, Virtual Memory, Disk Scheduling, Files/I/O/Security 04–08).
+            </span>
+          </p>
+          <div class="sim-btn-row" style="margin-top:16px;">
+            <a class="btn btn-cyan" href="chapters/ch01-os-intro-processes.html" style="text-decoration:none;">
+              <span class="ar-only">ابدأ من الفصل 01 (الأساسيات والعمليات)</span>
+              <span class="en-only">Start at Ch 01 (Intro &amp; Processes)</span>
+            </a>
+            <a class="btn btn-primary" href="chapters/ch04-deadlocks-bankers.html" style="text-decoration:none;">
+              <span class="ar-only">انتقل مباشرة لمحور الفاينل (ما بعد السيمافور: Deadlocks ← Disk) ★</span>
+              <span class="en-only">Jump to Post-Semaphores Final Core (Deadlocks → Disk) ★</span>
+            </a>
+          </div>
+          <div class="legend-chips" style="margin-top:14px;">
+            <span class="legend-chip"><span class="chip-swatch" style="background:var(--green);"></span><span class="ar-only">Running / Safe State</span><span class="en-only">Running / Safe</span></span>
+            <span class="legend-chip"><span class="chip-swatch" style="background:var(--amber);"></span><span class="ar-only">Ready / Wait / Lock</span><span class="en-only">Ready / Wait</span></span>
+            <span class="legend-chip"><span class="chip-swatch" style="background:var(--red);"></span><span class="ar-only">Deadlock / Page Fault</span><span class="en-only">Deadlock / Fault</span></span>
+            <span class="legend-chip"><span class="chip-swatch" style="background:var(--cyan);"></span><span class="ar-only">I/O / TLB / Interrupt</span><span class="en-only">I/O / TLB</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-grid-4">
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">ما قبل الميدتيرم (01–03)</span><span class="en-only">Pre-Midterm Base (01–03)</span></div>
+          <div class="spec-val"><span class="ar-only">3 فصول · 1,556 شريحة</span><span class="en-only">3 Chapters · 1,556 Slides</span></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">محور الفاينل (04–08 ★)</span><span class="en-only">Post-Semaphores Core (04–08 ★)</span></div>
+          <div class="spec-val"><span class="ar-only">5 فصول · 675 شريحة</span><span class="en-only">5 Chapters · 675 Slides</span></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">الاختصارات السريعة</span><span class="en-only">Hotkeys</span></div>
+          <div class="spec-val"><kbd>L</kbd> <span class="ar-only">لغة/زبدة</span><span class="en-only">Lang</span> · <kbd>F</kbd> <span class="ar-only">القوانين</span><span class="en-only">Formulas</span></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">تقدم الإتقان</span><span class="en-only">Overall Mastery</span></div>
+          <div class="mastery-row" style="margin-top:4px;">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-overall-fill></div></div>
+            <span data-mastery-overall-text>0 / 8 (0%)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         PART I — PRE-MIDTERM COMPREHENSIVE BASE (01 → 03)
+         ================================================================ -->
+    <div class="part-header">
+      <h2>
+        <span class="ar-only">القسم الأول (01 – 03): أساسيات ما قبل الميدتيرم — المقدمة، جدولة المعالج، والسيمافور</span>
+        <span class="en-only">Part I (01 – 03): Pre-Midterm Comprehensive Base — Intro, CPU Scheduling &amp; Semaphores</span>
+      </h2>
+      <span class="part-tag">CH 01–03 · PRE-MIDTERM BASE</span>
+    </div>
+
+    <section class="course-grid" aria-label="Part I Pre-Midterm Chapters">
+
+      <!-- 01 -->
+      <a class="ch-card" href="chapters/ch01-os-intro-processes.html">
+        <div class="spec-num">01</div>
+        <div class="ch-body">
+          <div>
+            <div class="ch-card-top">
+              <span>DECKS 01–03 · 265 SLIDES</span>
+              <span class="state-pill is-cyan">PRE-MIDTERM BASE</span>
+            </div>
+            <h3>
+              <span class="ar-only">مقدمة نظم التشغيل، العمليات (<bdi dir="ltr">Processes</bdi>) والخيوط (<bdi dir="ltr">Threads</bdi>)</span>
+              <span class="en-only">OS Intro, Structures, Processes &amp; Threads</span>
+            </h3>
+            <p>
+              <span class="ar-only">وضع النواة والمستخدم (<bdi dir="ltr">Dual-Mode</bdi>)، <bdi dir="ltr">System Calls</bdi>، حالات العملية الخمس، <bdi dir="ltr">PCB</bdi>، <bdi dir="ltr">Context Switch</bdi>، <bdi dir="ltr">IPC</bdi>، ونماذج الخيوط.</span>
+              <span class="en-only">Dual-mode, system calls, 5 process states, PCB, context switch, IPC, and multithreading models.</span>
+            </p>
+            <div class="ch-tags">
+              <span class="ch-tag">PCB</span>
+              <span class="ch-tag">5-State Diagram</span>
+              <span class="ch-tag">Threads</span>
+            </div>
+          </div>
+          <div class="mastery-row">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch01"></div></div>
+            <span data-mastery-text="ch01">0%</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- 02 -->
+      <a class="ch-card" href="chapters/ch02-cpu-scheduling.html">
+        <div class="spec-num">02</div>
+        <div class="ch-body">
+          <div>
+            <div class="ch-card-top">
+              <span>DECKS 04–08 · 612 SLIDES</span>
+              <span class="state-pill is-cyan">PRE-MIDTERM BASE</span>
+            </div>
+            <h3>
+              <span class="ar-only">جدولة المعالج (<bdi dir="ltr">CPU Scheduling</bdi>): <bdi dir="ltr">FCFS / SJF / SRTF / Priority / RR</bdi></span>
+              <span class="en-only">CPU Scheduling: FCFS, SJF, SRTF, Priority, RR &amp; MLQs</span>
+            </h3>
+            <p>
+              <span class="ar-only">مخطط جانت التفاعلي (<bdi dir="ltr">Gantt Chart</bdi>)، حساب <bdi dir="ltr">WT / TAT</bdi>، تأثير القافلة، التجويع (<bdi dir="ltr">Starvation &amp; Aging</bdi>)، و <bdi dir="ltr">Round Robin</bdi>.</span>
+              <span class="en-only">Interactive Gantt Chart builder, WT/TAT worksheets, convoy effect, starvation/aging, quantum q, and MLQs.</span>
+            </p>
+            <div class="ch-tags">
+              <span class="ch-tag">Gantt Chart</span>
+              <span class="ch-tag">SRTF / RR</span>
+              <span class="ch-tag">WT / TAT</span>
+            </div>
+          </div>
+          <div class="mastery-row">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch02"></div></div>
+            <span data-mastery-text="ch02">0%</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- 03 -->
+      <a class="ch-card" href="chapters/ch03-synchronization-semaphores.html">
+        <div class="spec-num">03</div>
+        <div class="ch-body">
+          <div>
+            <div class="ch-card-top">
+              <span>DECKS 09–12 · 679 SLIDES</span>
+              <span class="state-pill is-amber">MIDTERM BRIDGE</span>
+            </div>
+            <h3>
+              <span class="ar-only">تزامن العمليات، القسم الحرج، والسيمافور (<bdi dir="ltr">Semaphores</bdi>)</span>
+              <span class="en-only">Process Synchronization, Critical Section &amp; Semaphores</span>
+            </h3>
+            <p>
+              <span class="ar-only"><bdi dir="ltr">Race Condition</bdi>، شروط القسم الحرج الثلاثة، حل بيترسون، تعليمات العتاد، السيمافور <bdi dir="ltr">wait()/signal()</bdi>، ومشاكل <bdi dir="ltr">P-C / R-W / Dining Philosophers</bdi>.</span>
+              <span class="en-only">Race conditions, 3 CS criteria, Peterson's, HW atomics, Semaphores wait/signal, and Producer-Consumer / Readers-Writers / Dining Philosophers.</span>
+            </p>
+            <div class="ch-tags">
+              <span class="ch-tag">Peterson</span>
+              <span class="ch-tag">Semaphores</span>
+              <span class="ch-tag">P-C / R-W / DP</span>
+            </div>
+          </div>
+          <div class="mastery-row">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch03"></div></div>
+            <span data-mastery-text="ch03">0%</span>
+          </div>
+        </div>
+      </a>
+
+    </section>
+
+    <!-- ================================================================
+         PART II — POST-SEMAPHORES FINAL CORE (04 → 08 + EXAM SIM)
+         ================================================================ -->
+    <div class="part-header">
+      <h2>
+        <span class="ar-only">القسم الثاني (04 – 08): محور الفاينل ما بعد السيمافور — الجمود، الذاكرة، القرص، والملفات ★</span>
+        <span class="en-only">Part II (04 – 08): Post-Semaphores Final Core — Deadlocks, Memory, Disk &amp; I/O ★</span>
+      </h2>
+      <span class="part-tag">CH 04–08 · POST-SEMAPHORES FINAL CORE ★</span>
+    </div>
+
+    <section class="course-grid" aria-label="Part II Post-Semaphores Final Core Chapters">
+
+      <!-- 04 -->
+      <a class="ch-card is-final-core" href="chapters/ch04-deadlocks-bankers.html">
+        <div class="spec-num is-green">04</div>
+        <div class="ch-body">
+          <div>
+            <div class="ch-card-top">
+              <span>DECKS 13–15 · 283 SLIDES</span>
+              <span class="state-pill">POST-SEMAPHORES FINAL CORE ★</span>
+            </div>
+            <h3>
+              <span class="ar-only">الجمود (<bdi dir="ltr">Deadlocks</bdi>): الشروط الأربعة، <bdi dir="ltr">RAG</bdi>، وخوارزمية المصرفي (<bdi dir="ltr">Banker's</bdi>)</span>
+              <span class="en-only">Deadlocks: 4 Conditions, RAG, Banker's Algorithm &amp; Recovery</span>
+            </h3>
+            <p>
+              <span class="ar-only">مصفوفات <bdi dir="ltr">Need = Max − Alloc</bdi>، تتبع حالة الأمان (<bdi dir="ltr">Safe Sequence</bdi>) بالورقة والقلم، <bdi dir="ltr">Resource-Request</bdi>، المنع، والاكتشاف والتعافي.</span>
+              <span class="en-only">Pen-and-paper Banker's Safety &amp; Resource-Request matrices, RAG cycle vs deadlock trap, prevention, detection &amp; recovery.</span>
+            </p>
+            <div class="ch-tags">
+              <span class="ch-tag">Banker's</span>
+              <span class="ch-tag">RAG</span>
+              <span class="ch-tag">Safe State</span>
+            </div>
+          </div>
+          <div class="mastery-row">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch04"></div></div>
+            <span data-mastery-text="ch04">0%</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- 05 -->
+      <a class="ch-card is-final-core" href="chapters/ch05-main-memory-paging.html">
+        <div class="spec-num is-green">05</div>
+        <div class="ch-body">
+          <div>
+            <div class="ch-card-top">
+              <span>DECKS 16–17 · 232 SLIDES</span>
+              <span class="state-pill">POST-SEMAPHORES FINAL CORE ★</span>
+            </div>
+            <h3>
+              <span class="ar-only">الذاكرة الرئيسية: التخصيص المتجاور، الصفحات (<bdi dir="ltr">Paging</bdi>)، و <bdi dir="ltr">TLB</bdi></span>
+              <span class="en-only">Main Memory: Contiguous Allocation, Paging &amp; TLB</span>
+            </h3>
+            <p>
+              <span class="ar-only"><bdi dir="ltr">First / Best / Worst Fit</bdi>، التجزئة الداخلية والخارجية، ترجمة العناوين <bdi dir="ltr">(p, d) → (f, d)</bdi>، وحساب <bdi dir="ltr">TLB EAT</bdi>.</span>
+              <span class="en-only">First/Best/Worst Fit, internal vs external fragmentation, logical-to-physical Paging translation, and TLB EAT worksheet.</span>
+            </p>
+            <div class="ch-tags">
+              <span class="ch-tag">Paging</span>
+              <span class="ch-tag">TLB EAT</span>
+              <span class="ch-tag">Fit Policies</span>
+            </div>
+          </div>
+          <div class="mastery-row">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch05"></div></div>
+            <span data-mastery-text="ch05">0%</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- 06 -->
+      <a class="ch-card is-final-core" href="chapters/ch06-virtual-memory.html">
+        <div class="spec-num is-green">06</div>
+        <div class="ch-body">
+          <div>
+            <div class="ch-card-top">
+              <span>DECK 18 · 44 SLIDES</span>
+              <span class="state-pill">POST-SEMAPHORES FINAL CORE ★</span>
+            </div>
+            <h3>
+              <span class="ar-only">الذاكرة الافتراضية: استبدال الصفحات (<bdi dir="ltr">FIFO / OPT / LRU</bdi>) و <bdi dir="ltr">Thrashing</bdi></span>
+              <span class="en-only">Virtual Memory: Demand Paging, FIFO/Optimal/LRU &amp; Thrashing</span>
+            </h3>
+            <p>
+              <span class="ar-only">خطوات <bdi dir="ltr">Page Fault</bdi>، ورقة تتبع <bdi dir="ltr">FIFO / Optimal / LRU</bdi> وحساب <bdi dir="ltr">Page Faults</bdi>، شذوذ بيلادي (<bdi dir="ltr">Belady's Anomaly</bdi>)، و <bdi dir="ltr">Working Set</bdi>.</span>
+              <span class="en-only">Demand paging EAT, interactive FIFO / Optimal / LRU frame-table solver, Belady's Anomaly, and Thrashing/Working-Set model.</span>
+            </p>
+            <div class="ch-tags">
+              <span class="ch-tag">FIFO / OPT / LRU</span>
+              <span class="ch-tag">Belady's</span>
+              <span class="ch-tag">Thrashing</span>
+            </div>
+          </div>
+          <div class="mastery-row">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch06"></div></div>
+            <span data-mastery-text="ch06">0%</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- 07 -->
+      <a class="ch-card is-final-core" href="chapters/ch07-mass-storage-disk.html">
+        <div class="spec-num is-green">07</div>
+        <div class="ch-body">
+          <div>
+            <div class="ch-card-top">
+              <span>DECK 19 · 18 SLIDES</span>
+              <span class="state-pill">POST-SEMAPHORES FINAL CORE ★</span>
+            </div>
+            <h3>
+              <span class="ar-only">التخزين الثانوي وجدولة القرص (<bdi dir="ltr">FCFS / SSTF / SCAN / C-SCAN / LOOK</bdi>)</span>
+              <span class="en-only">Mass Storage &amp; Disk Scheduling Algorithms</span>
+            </h3>
+            <p>
+              <span class="ar-only">محاكي حركة رأس القرص التفاعلي ورسم المسار وحساب مجموع الأسطوانات (<bdi dir="ltr">Total Head Movement</bdi>) لكل خوارزميات الجدولة.</span>
+              <span class="en-only">Interactive disk-arm trajectory simulator &amp; total cylinder-movement calculator for FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK.</span>
+            </p>
+            <div class="ch-tags">
+              <span class="ch-tag">SSTF</span>
+              <span class="ch-tag">SCAN / C-SCAN</span>
+              <span class="ch-tag">LOOK / C-LOOK</span>
+            </div>
+          </div>
+          <div class="mastery-row">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch07"></div></div>
+            <span data-mastery-text="ch07">0%</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- 08 -->
+      <a class="ch-card is-final-core" href="chapters/ch08-files-io-security.html">
+        <div class="spec-num is-green">08</div>
+        <div class="ch-body">
+          <div>
+            <div class="ch-card-top">
+              <span>DECKS 20–22 · 98 SLIDES</span>
+              <span class="state-pill">POST-SEMAPHORES FINAL CORE ★</span>
+            </div>
+            <h3>
+              <span class="ar-only">إدارة الملفات، أنظمة الإدخال والإخراج (<bdi dir="ltr">I/O</bdi>)، والأمن والخصوصية</span>
+              <span class="en-only">File Systems, I/O Management &amp; Security/Privacy</span>
+            </h3>
+            <p>
+              <span class="ar-only">تخصيص الملفات (<bdi dir="ltr">Contiguous / Linked / Indexed</bdi>)، <bdi dir="ltr">DMA</bdi> والمقاطعات (<bdi dir="ltr">Interrupts vs Polling</bdi>)، <bdi dir="ltr">Spooling</bdi>، وتهديدات الأمن وحماية النظام.</span>
+              <span class="en-only">File allocation (Contiguous/Linked/Indexed), Polling vs Interrupts vs DMA, Buffering/Spooling, and OS Security &amp; Access Control.</span>
+            </p>
+            <div class="ch-tags">
+              <span class="ch-tag">Inodes / FAT</span>
+              <span class="ch-tag">DMA / IRQ</span>
+              <span class="ch-tag">Security</span>
+            </div>
+          </div>
+          <div class="mastery-row">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch08"></div></div>
+            <span data-mastery-text="ch08">0%</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Applied Exam Simulator -->
+      <a class="ch-card is-exam-card" href="chapters/exam-simulator.html">
+        <div class="spec-num is-red">EX</div>
+        <div class="ch-body">
+          <div>
+            <div class="ch-card-top">
+              <span>APPLIED BANK · 60 PTS</span>
+              <span class="state-pill is-red">TIMED PRACTICE</span>
+            </div>
+            <h3>
+              <span class="ar-only">محاكي الاختبار التطبيقي الشامل لنظم التشغيل</span>
+              <span class="en-only">Applied Comprehensive OS Exam Simulator</span>
+            </h3>
+            <p>
+              <span class="ar-only">مسائل عملية مصححة فوريا: خوارزمية المصرفي (<bdi dir="ltr">Banker's</bdi>)، حساب <bdi dir="ltr">TLB / Page Fault EAT</bdi>، استبدال الصفحات (<bdi dir="ltr">FIFO/LRU/OPT</bdi>)، جدولة القرص، وجدولة المعالج.</span>
+              <span class="en-only">Auto-graded &amp; written applied problems: Banker's Safety, Paging/TLB EAT, FIFO/LRU/OPT page replacement, Disk head movement, and CPU Gantt charts.</span>
+            </p>
+            <div class="ch-tags">
+              <span class="ch-tag">Banker's Math</span>
+              <span class="ch-tag">Paging &amp; LRU</span>
+              <span class="ch-tag">Disk &amp; CPU</span>
+            </div>
+          </div>
+          <div class="mastery-row">
+            <span class="ar-only">ابدأ الاختبار التطبيقي ←</span>
+            <span class="en-only">Launch Exam Simulator →</span>
+          </div>
+        </div>
+      </a>
+
+    </section>
+
+    <footer class="page-footer">
+      <span>CPCS 361 · Operating Systems I · Kernel Spec Monitor</span>
+      <span>100% Offline · Matte Solder-Mask / Warm Industrial Spec-Sheet</span>
+    </footer>
+  </main>
+
+  <script src="os-ui.js"></script>
+</body>
+</html>

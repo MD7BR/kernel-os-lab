@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" width="1120" height="500" role="img" aria-labelledby="bnk-title bnk-desc">
+  <title id="bnk-title">Banker's Algorithm Safe Sequence Trace and State Taxonomy</title>
+  <desc id="bnk-desc">Visual trace of Deck 14 Example 01 showing Work evolving from Available (3,3,2) across safe sequence P1, P3, P4, P0, P2 to Total (10,5,7), plus Safe vs Unsafe vs Deadlock state inclusion diagram and Example 02 request check.</desc>
+  <defs>
+    <marker id="bnk-arr-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1A1D20"/>
+    </marker>
+    <marker id="bnk-arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="0" y="0" width="1120" height="500" fill="#EFECE6"/>
+  <rect x="1" y="1" width="1118" height="498" fill="none" stroke="#1A1D20" stroke-width="2"/>
+
+  <!-- Top Header Register -->
+  <rect x="1" y="1" width="1118" height="36" fill="#1A1D20"/>
+  <text x="18" y="24" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="700" fill="#EFECE6" letter-spacing="0.6">FIG-02 // BANKER'S SAFETY ALGORITHM: WORK VECTOR FLOW (DECK 14, EX. 01)</text>
+  <text x="1102" y="24" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#86EFAC">TOTAL RESOURCES: (10, 5, 7) | RESULT: SAFE</text>
+
+  <!-- Section A label -->
+  <text x="20" y="59" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700" fill="#4A4F55" letter-spacing="0.8">A. STEP-BY-STEP WORK VECTOR EVOLUTION (RULE: IF Need[i] ≤ Work THEN Work += Allocation[i]; Finish[i] = TRUE)</text>
+
+  <!-- ===== 6 PIPELINE CARDS (width 156, gap 28 => 6*156 + 5*28 = 936 + 140 = 1076; start x=22) ===== -->
+  <!-- INIT -->
+  <rect x="22" y="72" width="156" height="148" fill="#F8F6F2" stroke="#1A1D20" stroke-width="1.8"/>
+  <rect x="22" y="72" width="156" height="28" fill="#1A1D20"/>
+  <text x="100" y="90" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="700" fill="#EFECE6">INIT // t = 0</text>
+  <text x="100" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4A4F55">WORK = AVAILABLE</text>
+  <rect x="44" y="132" width="112" height="32" fill="#E4E0D8" stroke="#1A1D20" stroke-width="1.2"/>
+  <text x="100" y="153" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#1A1D20">(3, 3, 2)</text>
+  <text x="100" y="185" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4A4F55">FINISH VECTOR:</text>
+  <text x="100" y="203" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700" fill="#C2410C">[F, F, F, F, F]</text>
+
+  <!-- Arrow 0->1 -->
+  <line x1="178" y1="146" x2="203" y2="146" stroke="#15803D" stroke-width="2.2" marker-end="url(#bnk-arr-green)"/>
+
+  <!-- STEP 1: P1 -->
+  <rect x="206" y="72" width="156" height="148" fill="#F8F6F2" stroke="#15803D" stroke-width="1.8"/>
+  <rect x="206" y="72" width="156" height="28" fill="#15803D"/>
+  <text x="284" y="90" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="700" fill="#FFFFFF">STEP 1 → P1</text>
+  <text x="284" y="116" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4A4F55">Need₁ (1,2,2) ≤ (3,3,2)</text>
+  <text x="284" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#15803D">+ Alloc₁ (2, 0, 0)</text>
+  <rect x="228" y="142" width="112" height="30" fill="#E6F2EA" stroke="#15803D" stroke-width="1.2"/>
+  <text x="284" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="700" fill="#15803D">(5, 3, 2)</text>
+  <text x="284" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.8" fill="#4A4F55">FINISH[1] = TRUE</text>
+  <text x="284" y="207" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#1A1D20">[F, T, F, F, F]</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="362" y1="146" x2="387" y2="146" stroke="#15803D" stroke-width="2.2" marker-end="url(#bnk-arr-green)"/>
+
+  <!-- STEP 2: P3 -->
+  <rect x="390" y="72" width="156" height="148" fill="#F8F6F2" stroke="#15803D" stroke-width="1.8"/>
+  <rect x="390" y="72" width="156" height="28" fill="#15803D"/>
+  <text x="468" y="90" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="700" fill="#FFFFFF">STEP 2 → P3</text>
+  <text x="468" y="116" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4A4F55">Need₃ (0,1,1) ≤ (5,3,2)</text>
+  <text x="468" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#15803D">+ Alloc₃ (2, 1, 1)</text>
+  <rect x="412" y="142" width="112" height="30" fill="#E6F2EA" stroke="#15803D" stroke-width="1.2"/>
+  <text x="468" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="700" fill="#15803D">(7, 4, 3)</text>
+  <text x="468" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.8" fill="#4A4F55">FINISH[3] = TRUE</text>
+  <text x="468" y="207" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#1A1D20">[F, T, F, T, F]</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="546" y1="146" x2="571" y2="146" stroke="#15803D" stroke-width="2.2" marker-end="url(#bnk-arr-green)"/>
+
+  <!-- STEP 3: P4 -->
+  <rect x="574" y="72" width="156" height="148" fill="#F8F6F2" stroke="#15803D" stroke-width="1.8"/>
+  <rect x="574" y="72" width="156" height="28" fill="#15803D"/>
+  <text x="652" y="90" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="700" fill="#FFFFFF">STEP 3 → P4</text>
+  <text x="652" y="116" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4A4F55">Need₄ (4,3,1) ≤ (7,4,3)</text>
+  <text x="652" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#15803D">+ Alloc₄ (0, 0, 2)</text>
+  <rect x="596" y="142" width="112" height="30" fill="#E6F2EA" stroke="#15803D" stroke-width="1.2"/>
+  <text x="652" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="700" fill="#15803D">(7, 4, 5)</text>
+  <text x="652" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.8" fill="#4A4F55">FINISH[4] = TRUE</text>
+  <text x="652" y="207" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#1A1D20">[F, T, F, T, T]</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="730" y1="146" x2="755" y2="146" stroke="#15803D" stroke-width="2.2" marker-end="url(#bnk-arr-green)"/>
+
+  <!-- STEP 4: P0 -->
+  <rect x="758" y="72" width="156" height="148" fill="#F8F6F2" stroke="#15803D" stroke-width="1.8"/>
+  <rect x="758" y="72" width="156" height="28" fill="#15803D"/>
+  <text x="836" y="90" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="700" fill="#FFFFFF">STEP 4 → P0</text>
+  <text x="836" y="116" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4A4F55">Need₀ (7,4,3) ≤ (7,4,5)</text>
+  <text x="836" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#15803D">+ Alloc₀ (0, 1, 0)</text>
+  <rect x="780" y="142" width="112" height="30" fill="#E6F2EA" stroke="#15803D" stroke-width="1.2"/>
+  <text x="836" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="700" fill="#15803D">(7, 5, 5)</text>
+  <text x="836" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.8" fill="#4A4F55">FINISH[0] = TRUE</text>
+  <text x="836" y="207" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#1A1D20">[T, T, F, T, T]</text>
+
+  <!-- Arrow 4->5 -->
+  <line x1="914" y1="146" x2="939" y2="146" stroke="#15803D" stroke-width="2.2" marker-end="url(#bnk-arr-green)"/>
+
+  <!-- STEP 5: P2 -->
+  <rect x="942" y="72" width="156" height="148" fill="#E6F2EA" stroke="#15803D" stroke-width="2.2"/>
+  <rect x="942" y="72" width="156" height="28" fill="#15803D"/>
+  <text x="1020" y="90" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="700" fill="#FFFFFF">STEP 5 → P2</text>
+  <text x="1020" y="116" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4A4F55">Need₂ (6,0,0) ≤ (7,5,5)</text>
+  <text x="1020" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#15803D">+ Alloc₂ (3, 0, 2)</text>
+  <rect x="960" y="142" width="120" height="30" fill="#FFFFFF" stroke="#15803D" stroke-width="1.6"/>
+  <text x="1020" y="162" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="700" fill="#15803D">(10, 5, 7)</text>
+  <text x="1020" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.8" font-weight="700" fill="#15803D">ALL TRUE = SAFE</text>
+  <text x="1020" y="207" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#15803D">[T, T, T, T, T]</text>
+
+  <!-- Pass / Skip Register Bar -->
+  <rect x="22" y="232" width="1076" height="32" fill="#E4E0D8" stroke="#1A1D20" stroke-width="1.4"/>
+  <text x="36" y="252" font-family="IBM Plex Mono, monospace" font-size="10.8" font-weight="700" fill="#1A1D20">SAFE SEQUENCE OUTPUT:</text>
+  <rect x="200" y="238" width="212" height="20" fill="#15803D"/>
+  <text x="306" y="252" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="700" fill="#FFFFFF">&lt; P1, P3, P4, P0, P2 &gt;</text>
+  <text x="428" y="252" font-family="IBM Plex Mono, monospace" font-size="10.3" fill="#4A4F55">Pass 1 skipped P0 &amp; P2 (Need &gt; Work) → picked in Pass 2. Final Work = Total (10, 5, 7).</text>
+
+  <!-- ==================== BOTTOM LEFT: STATE SPACE TAXONOMY ==================== -->
+  <rect x="22" y="280" width="600" height="202" fill="#F8F6F2" stroke="#1A1D20" stroke-width="1.6"/>
+  <rect x="22" y="280" width="600" height="28" fill="#E4E0D8" stroke="#1A1D20" stroke-width="1.6"/>
+  <text x="36" y="298" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700" fill="#1A1D20">B. SYSTEM STATE SPACE — EXAM TRAP: UNSAFE ≠ DEADLOCKED</text>
+
+  <!-- Nested State Space Diagram -->
+  <!-- Safe Region -->
+  <rect x="44" y="324" width="248" height="114" fill="#E6F2EA" stroke="#15803D" stroke-width="2"/>
+  <text x="168" y="348" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="700" fill="#15803D">SAFE STATE</text>
+  <text x="168" y="370" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="#1A1D20">At least one safe sequence exists.</text>
+  <text x="168" y="388" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#15803D">GUARANTEED NO DEADLOCK</text>
+  <text x="168" y="422" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#4A4F55">Banker's keeps system HERE →</text>
+
+  <!-- Unsafe Outer Region -->
+  <rect x="300" y="324" width="300" height="114" fill="#F9EBE4" stroke="#C2410C" stroke-width="2" stroke-dasharray="6 3"/>
+  <text x="450" y="345" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="700" fill="#C2410C">UNSAFE STATE (no guarantee)</text>
+  <text x="450" y="362" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="10.5" fill="#4A4F55">May still finish if processes request less than Max!</text>
+
+  <!-- Deadlock Subset Core -->
+  <rect x="358" y="373" width="184" height="52" fill="#C2410C" stroke="#1A1D20" stroke-width="1.6"/>
+  <text x="450" y="396" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#FFFFFF">DEADLOCKED SUBSET</text>
+  <text x="450" y="413" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#FDE6D8">DEADLOCKED ⊂ UNSAFE</text>
+
+  <!-- Caption bar -->
+  <line x1="22" y1="450" x2="622" y2="450" stroke="#BDB7AA" stroke-width="1"/>
+  <text x="36" y="470" font-family="IBM Plex Mono, monospace" font-size="10.2" fill="#1A1D20">Key Rule: Avoidance refuses unsafe requests (worst-case). Detection catches actual Deadlock.</text>
+
+  <!-- ==================== BOTTOM RIGHT: EXAMPLE 02 REQUEST CHECK ==================== -->
+  <rect x="640" y="280" width="458" height="202" fill="#F8F6F2" stroke="#1A1D20" stroke-width="1.6"/>
+  <rect x="640" y="280" width="458" height="28" fill="#E4E0D8" stroke="#1A1D20" stroke-width="1.6"/>
+  <text x="654" y="298" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700" fill="#1A1D20">C. EXAMPLE 02: P1 REQUESTS (1, 0, 2) [SLIDES 105-123]</text>
+
+  <!-- Check 1 -->
+  <rect x="658" y="322" width="422" height="32" fill="#EFECE6" stroke="#BDB7AA" stroke-width="1"/>
+  <text x="670" y="342" font-family="IBM Plex Mono, monospace" font-size="10.8" fill="#1A1D20">1. Request₁ (1,0,2) ≤ Need₁ (1,2,2) ?</text>
+  <rect x="1008" y="328" width="60" height="20" fill="#15803D"/>
+  <text x="1038" y="342" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">PASS</text>
+
+  <!-- Check 2 -->
+  <rect x="658" y="362" width="422" height="32" fill="#EFECE6" stroke="#BDB7AA" stroke-width="1"/>
+  <text x="670" y="382" font-family="IBM Plex Mono, monospace" font-size="10.8" fill="#1A1D20">2. Request₁ (1,0,2) ≤ Avail (3,3,2) ?</text>
+  <rect x="1008" y="368" width="60" height="20" fill="#15803D"/>
+  <text x="1038" y="382" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="700" fill="#FFFFFF">PASS</text>
+
+  <!-- Check 3 -->
+  <rect x="658" y="402" width="422" height="38" fill="#E6F2EA" stroke="#15803D" stroke-width="1.4"/>
+  <text x="670" y="418" font-family="IBM Plex Mono, monospace" font-size="10.2" font-weight="700" fill="#1A1D20">3. Pretend: Avail=(2,3,0) | Alloc₁=(3,0,2) | Need₁=(0,2,0)</text>
+  <text x="670" y="433" font-family="IBM Plex Mono, monospace" font-size="10.2" fill="#15803D">Run Safety → &lt;P1, P3, P4, P0, P2&gt; → Work=(10,5,7)</text>
+
+  <!-- Verdict strip -->
+  <rect x="658" y="448" width="422" height="24" fill="#15803D"/>
+  <text x="869" y="464" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700" fill="#FFFFFF">VERDICT: SAFE STATE → REQUEST GRANTED (COMMIT)</text>
+</svg>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-battle="0" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPCS 361 · الفصل 05 — إدارة الذاكرة الرئيسية والـ Paging و TLB</title>
+  <link rel="icon" type="image/jpeg" href="../assets/logo-mark.jpg" />
+  <link rel="stylesheet" href="../os-kernel.css" />
+  <style>
+    .ux-hint-bar {
+      padding: 8px 12px; margin-bottom: 12px; border-radius: var(--radius-sm);
+      background: var(--cyan-soft); border: 1px dashed var(--cyan); color: var(--ink);
+      font-size: 0.85rem; font-weight: 700;
+    }
+    .mem-diy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 12px; }
+    .mem-diy-cell {
+      background: var(--bg-sheet); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .mem-diy-cell label { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-muted); }
+  </style>
+</head>
+<body data-chapter="ch05">
+
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="kernel-mark"><img src="../assets/logo-mark.jpg" alt="OS 361" /></span>
+      <span class="topbar-title">
+        <span class="ar-only">نظم التشغيل 1 · مرجع النواة ومراقب العتاد</span>
+        <span class="en-only">Operating Systems I · Kernel Spec Monitor</span>
+      </span>
+    </a>
+    <div class="topbar-controls">
+      <div class="seg-group" role="group" aria-label="Language and study mode">
+        <button type="button" class="seg-btn" data-mode="ar" aria-pressed="true">عربي</button>
+        <button type="button" class="seg-btn" data-mode="en" aria-pressed="false">English</button>
+        <button type="button" class="seg-btn" data-mode="battle" aria-pressed="false">الزبدة</button>
+      </div>
+      <button type="button" class="icon-btn" data-open-cheat aria-label="Open OS Formula Sheet">
+        <span class="ar-only">📐 القوانين</span><span class="en-only">📐 Formulas</span>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"><span class="ar-only">☀️ ورقة مواصفات</span><span class="en-only">☀️ Spec Sheet</span></button>
+    </div>
+  </header>
+
+  <nav class="chapter-rail" aria-label="Course chapters">
+    <a class="rail-link" href="../index.html"><span class="ar-only">فهرس المادة</span><span class="en-only">Course Map</span></a>
+    <a class="rail-link" href="ch01-os-intro-processes.html">01 · <bdi dir="ltr">Intro &amp; Procs</bdi></a>
+    <a class="rail-link" href="ch02-cpu-scheduling.html">02 · <bdi dir="ltr">CPU Sched</bdi></a>
+    <a class="rail-link" href="ch03-synchronization-semaphores.html">03 · <bdi dir="ltr">Sync &amp; Sem</bdi></a>
+    <a class="rail-link" href="ch04-deadlocks-bankers.html">04 · <bdi dir="ltr">Deadlocks ★</bdi></a>
+    <a class="rail-link is-active" href="ch05-main-memory-paging.html">05 · <bdi dir="ltr">Memory &amp; TLB ★</bdi></a>
+    <a class="rail-link" href="ch06-virtual-memory.html">06 · <bdi dir="ltr">Virtual Mem ★</bdi></a>
+    <a class="rail-link" href="ch07-mass-storage-disk.html">07 · <bdi dir="ltr">Disk Sched ★</bdi></a>
+    <a class="rail-link" href="ch08-files-io-security.html">08 · <bdi dir="ltr">Files / I/O / Sec ★</bdi></a>
+    <a class="rail-link is-exam" href="exam-simulator.html"><span class="ar-only">محاكي الاختبار</span><span class="en-only">Exam Sim</span></a>
+  </nav>
+
+  <main class="os-wrap">
+    <div class="battle-banner" role="status">
+      <span>⚡ وضع الزبدة شغال — First/Best/Worst-Fit، ترجمة Paging، وحساب TLB EAT بدون حشو. اضغط <kbd>L</kbd>.</span>
+    </div>
+
+    <section class="spec-hero">
+      <div class="reg-bar">
+        <span>CPCS 361 · CHAPTER 05 · POST-SEMAPHORES FINAL CORE ★ · DECKS 16–17 (232 SLIDES)</span>
+        <span class="state-pill">MAIN MEMORY · PAGING · TLB EAT</span>
+      </div>
+      <div class="hero-body">
+        <div class="reg-code-box">
+          <span>CH</span>
+          <strong>05</strong>
+        </div>
+        <div>
+          <h1>
+            <span class="ar-only">إدارة الذاكرة الرئيسية: التخصيص المتجاور، الـ <bdi dir="ltr">Paging</bdi>، و <bdi dir="ltr">TLB EAT</bdi></span>
+            <span class="en-only">Main Memory Management: Contiguous Allocation, Paging &amp; TLB EAT</span>
+          </h1>
+          <p class="hero-lead prose-long">
+            <span class="ar-only">
+              كيف يحوّل المعالج العنوان المنطقي (<bdi dir="ltr">Logical Address</bdi>) لعنوان فعلي بالرام (<bdi dir="ltr">Physical Address</bdi>) عبر الـ <bdi dir="ltr">MMU</bdi>؟ نغطي التخصيص المتجاور (<strong><bdi dir="ltr">First-Fit / Best-Fit / Worst-Fit</bdi></strong> والتجزئة الداخلية مقابل الخارجية)، ثم نظام الصفحات <strong><bdi dir="ltr">Paging (p, d) → (f, d)</bdi></strong> وتسريعه بـ <strong><bdi dir="ltr">TLB</bdi></strong> وحساب زمن الوصول الفعلي <strong><bdi dir="ltr">EAT</bdi></strong>!
+            </span>
+            <span class="en-only">
+              Understand MMU logical-to-physical translation, Base/Limit protection, Contiguous Allocation (First-Fit, Best-Fit, Worst-Fit &amp; Fragmentation), Non-Contiguous Paging <code>(p, d) → (f, d)</code>, and TLB Effective Access Time (EAT) with live pen-and-paper worksheets!
+            </span>
+          </p>
+        </div>
+      </div>
+      <div class="spec-grid-4">
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">التخصيص المتجاور</span><span class="en-only">Contiguous Policies</span></div>
+          <div class="spec-val"><bdi dir="ltr">First · Best · Worst Fit</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">ترجمة الـ Paging</span><span class="en-only">Paging Translation</span></div>
+          <div class="spec-val"><bdi dir="ltr">(p, d) → (f, d)</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">زمن الوصول مع TLB</span><span class="en-only">TLB EAT</span></div>
+          <div class="spec-val"><bdi dir="ltr">α(t+m)+(1−α)(t+2m)</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">إتقان الفصل</span><span class="en-only">Chapter Mastery</span></div>
+          <div class="mastery-row" style="margin-top:4px;">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch05"></div></div>
+            <span data-mastery-text="ch05">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 01: HARDWARE PROTECTION, BINDING & CONTIGUOUS ALLOCATION -->
+    <section class="sec-card" id="sec-contiguous">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">01</span>
+          <h2>
+            <span class="ar-only">العناوين، الـ <bdi dir="ltr">MMU</bdi>، التخصيص المتجاور، والتجزئة (<bdi dir="ltr">Fragmentation</bdi>)</span>
+            <span class="en-only">MMU Protection, Address Binding, Contiguous Fit &amp; Fragmentation</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="sub-card">
+          <h3><span class="ar-only">العنوان المنطقي مقابل الفعلي + الـ <bdi dir="ltr">MMU</bdi></span><span class="en-only">Logical vs Physical Address &amp; MMU</span></h3>
+          <ul style="margin:0; padding-inline-start:18px; font-size:0.88rem;">
+            <li><strong><bdi dir="ltr">Logical (Virtual) Address</bdi>:</strong> <span class="ar-only">العنوان اللي يولده الـ <bdi dir="ltr">CPU</bdi>.</span><span class="en-only">Generated by the CPU.</span></li>
+            <li><strong><bdi dir="ltr">Physical Address</bdi>:</strong> <span class="ar-only">العنوان الفعلي اللي تشوفه الذاكرة (<bdi dir="ltr">RAM</bdi>).</span><span class="en-only">Actual address seen by RAM hardware.</span></li>
+            <li><strong><bdi dir="ltr">Base &amp; Limit Registers</bdi>:</strong> <span class="ar-only">تحمي مساحة كل عملية: أي عنوان لازم يحقق <code>Base ≤ addr &lt; Base + Limit</code> وإلا <strong><bdi dir="ltr">Trap (Addressing Error)</bdi></strong>!</span><span class="en-only">Hardware protection: valid iff <code>Base ≤ addr &lt; Base + Limit</code>; otherwise OS trap!</span></li>
+            <li><strong><bdi dir="ltr">Address Binding</bdi>:</strong> <span class="ar-only">في <strong>Compile-time</strong> و <strong>Load-time</strong> العنوان المنطقي يساوي الفعلي؛ أما في <strong>Execution-time</strong> فيختلفان ويترجمهما الـ <strong><bdi dir="ltr">MMU</bdi></strong>!</span><span class="en-only">Compile/Load-time ⇒ Logical == Physical; Execution-time ⇒ Logical ≠ Physical (translated by MMU).</span></li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3><span class="ar-only">التجزئة الداخلية مقابل الخارجية (<bdi dir="ltr">Fragmentation</bdi>)</span><span class="en-only">Internal vs External Fragmentation</span></h3>
+          <ul style="margin:0; padding-inline-start:18px; font-size:0.88rem;">
+            <li><strong><bdi dir="ltr">External Fragmentation</bdi>:</strong> <span class="ar-only">مساحة فاضية إجمالية تكفي العملية لكنها <strong>متفرقة على شكل فتحات صغيرة</strong> غير متجاورة! (تظهر في التخصيص المتجاور المتغير — حلها <strong><bdi dir="ltr">Compaction</bdi></strong> أو <strong><bdi dir="ltr">Paging</bdi></strong>).</span><span class="en-only">Total free memory suffices, but is scattered in non-contiguous holes (solved by Compaction or Paging).</span></li>
+            <li><strong><bdi dir="ltr">Internal Fragmentation</bdi>:</strong> <span class="ar-only">مساحة مهدورة <strong>داخل القسم أو الإطار المخصص</strong> للعملية (تظهر في <bdi dir="ltr">Fixed Partitioning</bdi> وفي آخر صفحة بالـ <bdi dir="ltr">Paging</bdi> بمعدل نصف صفحة!).</span><span class="en-only">Unused space <em>inside</em> an allocated partition or last page frame (avg ½ page in Paging!).</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Base & Limit Register Hardware Address Protection SVG (Silberschatz Fig 8.2) -->
+      <div style="overflow-x:auto; direction:ltr; margin:14px 0;">
+        <svg viewBox="0 0 740 166" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Base and Limit Register Hardware Address Protection" style="width:100%; max-width:740px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <rect x="4" y="4" width="732" height="158" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <text x="370" y="23" text-anchor="middle" fill="var(--amber-ink)" font-size="11" font-weight="800">HARDWARE ADDRESS PROTECTION: BASE &amp; LIMIT REGISTERS (SILBERSCHATZ FIG. 8.2)</text>
+          <!-- CPU -->
+          <rect x="20" y="54" width="84" height="44" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <text x="62" y="80" text-anchor="middle" fill="var(--green-ink)" font-size="12" font-weight="800">CPU</text>
+          <line x1="104" y1="76" x2="178" y2="76" stroke="var(--ink)" stroke-width="2"/>
+          <polygon points="184,76 175,71 175,81" fill="var(--ink)"/>
+          <text x="142" y="68" text-anchor="middle" fill="var(--ink-muted)" font-size="9.5">address</text>
+          <!-- Comparator 1: >= Base -->
+          <polygon points="236,48 288,76 236,104 184,76" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/>
+          <text x="236" y="79" text-anchor="middle" fill="var(--cyan-ink)" font-size="10.5" font-weight="800">≥ Base?</text>
+          <!-- Yes -> Comparator 2 -->
+          <line x1="288" y1="76" x2="366" y2="76" stroke="var(--green)" stroke-width="2"/>
+          <polygon points="372,76 363,71 363,81" fill="var(--green)"/>
+          <text x="328" y="68" text-anchor="middle" fill="var(--green-ink)" font-size="9.5" font-weight="700">Yes</text>
+          <!-- Comparator 2: < Base + Limit -->
+          <polygon points="434,44 496,76 434,108 372,76" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/>
+          <text x="434" y="73" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5" font-weight="800">&lt; Base</text>
+          <text x="434" y="87" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5" font-weight="800">+ Limit?</text>
+          <!-- Yes -> Physical Memory -->
+          <line x1="496" y1="76" x2="578" y2="76" stroke="var(--green)" stroke-width="2"/>
+          <polygon points="584,76 575,71 575,81" fill="var(--green)"/>
+          <text x="538" y="68" text-anchor="middle" fill="var(--green-ink)" font-size="9.5" font-weight="700">Yes</text>
+          <rect x="584" y="48" width="132" height="56" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <text x="650" y="72" text-anchor="middle" fill="var(--green-ink)" font-size="11" font-weight="800">Physical RAM</text>
+          <text x="650" y="90" text-anchor="middle" fill="var(--ink-muted)" font-size="9">Legal Access ✓</text>
+          <!-- No -> Trap to OS -->
+          <line x1="236" y1="104" x2="236" y2="132" stroke="var(--red)" stroke-width="1.8"/>
+          <line x1="434" y1="108" x2="434" y2="132" stroke="var(--red)" stroke-width="1.8"/>
+          <line x1="236" y1="132" x2="434" y2="132" stroke="var(--red)" stroke-width="1.8"/>
+          <text x="218" y="122" fill="var(--red-ink)" font-size="9" font-weight="700">No</text>
+          <text x="444" y="122" fill="var(--red-ink)" font-size="9" font-weight="700">No</text>
+          <rect x="262" y="118" width="146" height="32" rx="3" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.8"/>
+          <text x="335" y="138" text-anchor="middle" fill="var(--red-ink)" font-size="10" font-weight="800">TRAP: OS Monitor Error</text>
+        </svg>
+      </div>
+
+      <!-- Paging & TLB Hardware Diagram SVG (Silberschatz Fig 8.14) -->
+      <div style="overflow-x:auto; direction:ltr; margin:14px 0;">
+        <svg viewBox="0 0 760 212" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Paging Hardware with TLB (Silberschatz Fig. 8.14)" style="width:100%; max-width:760px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <defs>
+            <marker id="tlb-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--green)"/></marker>
+            <marker id="tlb-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--cyan)"/></marker>
+            <marker id="tlb-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--red)"/></marker>
+            <marker id="tlb-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--amber)"/></marker>
+          </defs>
+          <rect x="4" y="4" width="752" height="204" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <text x="380" y="23" text-anchor="middle" fill="var(--cyan-ink)" font-size="11" font-weight="800">SILBERSCHATZ FIG. 8.14 · PAGING HARDWARE WITH TLB: (p, d) → (f, d)</text>
+          <!-- CPU -->
+          <rect x="18" y="60" width="78" height="44" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <text x="57" y="86" text-anchor="middle" fill="var(--green-ink)" font-size="12" font-weight="800">CPU</text>
+          <line x1="96" y1="82" x2="134" y2="82" stroke="var(--ink)" stroke-width="2" marker-end="url(#tlb-c)"/>
+          <!-- Logical Address (p | d) -->
+          <rect x="140" y="64" width="44" height="36" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/><text x="162" y="86" text-anchor="middle" fill="var(--cyan-ink)" font-size="12" font-weight="800">p</text>
+          <rect x="184" y="64" width="44" height="36" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="2"/><text x="206" y="86" text-anchor="middle" fill="var(--amber-ink)" font-size="12" font-weight="800">d</text>
+          <text x="184" y="56" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Logical Addr</text>
+          <!-- p -> TLB (parallel associative lookup) -->
+          <path d="M 162,64 L 162,48 L 274,48" fill="none" stroke="var(--cyan)" stroke-width="2" marker-end="url(#tlb-c)"/>
+          <!-- TLB Table -->
+          <rect x="280" y="34" width="152" height="58" rx="4" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/>
+          <line x1="280" y1="54" x2="432" y2="54" stroke="var(--border)"/><line x1="356" y1="54" x2="356" y2="92" stroke="var(--border)"/>
+          <text x="356" y="48" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5" font-weight="800">TLB (Associative Cache)</text>
+          <text x="318" y="70" text-anchor="middle" fill="var(--ink)" font-size="9">p (key)</text>
+          <text x="394" y="70" text-anchor="middle" fill="var(--green-ink)" font-size="9">f (frame)</text>
+          <text x="356" y="86" text-anchor="middle" fill="var(--green-ink)" font-size="8.5" font-weight="700">TLB Hit (α): t + m</text>
+          <!-- TLB Miss -> Page Table -->
+          <line x1="356" y1="92" x2="356" y2="112" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#tlb-r)"/>
+          <text x="394" y="106" fill="var(--red-ink)" font-size="8.5" font-weight="700">Miss (1−α)</text>
+          <rect x="280" y="118" width="152" height="46" rx="4" fill="var(--bg-card)" stroke="var(--red)" stroke-width="1.8"/>
+          <text x="356" y="137" text-anchor="middle" fill="var(--red-ink)" font-size="10" font-weight="800">Page Table (in RAM)</text>
+          <text x="356" y="154" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Lookup + Update TLB (t+2m)</text>
+          <!-- Hit & Miss -> Physical Frame f -->
+          <line x1="432" y1="64" x2="508" y2="76" stroke="var(--green)" stroke-width="2.2" marker-end="url(#tlb-g)"/>
+          <line x1="432" y1="140" x2="508" y2="88" stroke="var(--red)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#tlb-r)"/>
+          <!-- Offset d bypass wire (NEVER translated!) -->
+          <path d="M 206,100 L 206,180 L 580,180 L 580,106" fill="none" stroke="var(--amber)" stroke-width="2" marker-end="url(#tlb-a)"/>
+          <text x="393" y="175" text-anchor="middle" fill="var(--amber-ink)" font-size="9" font-weight="700">Offset d passes straight through unchanged!</text>
+          <!-- Physical Address (f | d) -->
+          <rect x="514" y="64" width="44" height="36" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/><text x="536" y="86" text-anchor="middle" fill="var(--green-ink)" font-size="12" font-weight="800">f</text>
+          <rect x="558" y="64" width="44" height="36" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="2"/><text x="580" y="86" text-anchor="middle" fill="var(--amber-ink)" font-size="12" font-weight="800">d</text>
+          <text x="558" y="56" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Physical Addr</text>
+          <!-- Physical Addr -> RAM -->
+          <line x1="602" y1="82" x2="640" y2="82" stroke="var(--green)" stroke-width="2.2" marker-end="url(#tlb-g)"/>
+          <rect x="646" y="50" width="96" height="64" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <text x="694" y="76" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="800">Physical</text>
+          <text x="694" y="94" text-anchor="middle" fill="var(--green-ink)" font-size="10" font-weight="700">RAM</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 02: INTERACTIVE MEMORY & PAGING / TLB WORKBENCH -->
+    <section class="sec-card" id="sec-mem-sim">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">02</span>
+          <h2>
+            <span class="ar-only">ورشة الذاكرة التفاعلية (<bdi dir="ltr">First/Best/Worst-Fit</bdi> + <bdi dir="ltr">Paging &amp; TLB EAT</bdi>)</span>
+            <span class="en-only">Interactive Memory Allocation, Paging &amp; TLB EAT Workbench</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="sim-shell" id="mem-sim">
+        <div class="sim-toolbar">
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" data-mem-tab="fit" aria-pressed="true">1. <bdi dir="ltr">First / Best / Worst Fit</bdi></button>
+            <button type="button" class="btn" data-mem-tab="paging" aria-pressed="false">2. <bdi dir="ltr">Paging + TLB EAT</bdi></button>
+          </div>
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" id="mem-mode-demo" aria-pressed="true"><span class="ar-only">ورّني أول</span><span class="en-only">Watch Demo</span></button>
+            <button type="button" class="btn" id="mem-mode-diy" aria-pressed="false"><span class="ar-only">جرّب بيدك</span><span class="en-only">Run Yourself</span></button>
+            <button type="button" class="btn" id="mem-rand">🎲 <span class="ar-only">مثال عشوائي</span><span class="en-only">Random</span></button>
+          </div>
+        </div>
+
+        <div class="sim-stage">
+          <div class="ux-hint-bar" id="mem-hint"></div>
+          <div class="exam-paper" id="mem-paper"></div>
+        </div>
+
+        <div class="sim-log" id="mem-log"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: SINGLE-SLIDE TRAPS -->
+    <section class="sec-card" id="sec-traps">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num is-trap">03</span>
+          <h2><span class="ar-only">فخاخ الشريحة الواحدة وحواشي السلايدات</span><span class="en-only">Single-Slide Traps &amp; Exam Footnotes</span></h2>
+        </div>
+      </div>
+
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 1 — في <bdi dir="ltr">Paging</bdi>: ما فيه <bdi dir="ltr">External Fragmentation</bdi> أبدا!</span><span class="en-only">Trap 1 — Paging Has ZERO External Fragmentation:</span></strong>
+        <p style="margin:6px 0 0;"><span class="ar-only">لأن أي إطار فاضي بالرام يقدر يستقبل أي صفحة، لكن يظل فيه <strong><bdi dir="ltr">Internal Fragmentation</bdi></strong> في آخر صفحة للعملية بمعدل <strong>نصف حجم الصفحة (<bdi dir="ltr">0.5 × Page Size</bdi>)</strong>.</span><span class="en-only">Any free frame can hold any page (0 external fragmentation), but the last page of a process still averages <strong>½ page</strong> of internal fragmentation.</span></p>
+      </div>
+
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 2 — لا تنسى زمن البحث في <bdi dir="ltr">TLB (t)</bdi> في حالة الـ <bdi dir="ltr">Miss</bdi>!</span><span class="en-only">Trap 2 — Include TLB Lookup Time <code>t</code> on a TLB Miss Too!</span></strong>
+        <p style="margin:6px 0 0;"><span class="ar-only">في حالة <bdi dir="ltr">TLB Miss</bdi>، المعالج بحث في الـ <bdi dir="ltr">TLB</bdi> أولا (<code>t</code>) ثم راح لـ <bdi dir="ltr">Page Table</bdi> بالرام (<code>m</code>) ثم جاب البيانات من الرام (<code>m</code>) → المجموع <code>t + 2m</code>!</span><span class="en-only">On a TLB miss, the hardware still spent <code>t</code> checking the TLB, plus <code>m</code> for the page table, plus <code>m</code> for the data = <code>t + 2m</code>!</span></p>
+      </div>
+
+      <div class="self-explain">
+        <strong><span class="ar-only">🧠 سؤال «ليش؟»:</span><span class="en-only">🧠 "Why?" Self-Explanation:</span></strong>
+        <p style="margin:6px 0 10px;"><span class="ar-only">ليش <bdi dir="ltr">Worst-Fit</bdi> أحيانا يترك فتحات متبقية قابلة للاستخدام أكثر من <bdi dir="ltr">Best-Fit</bdi>؟</span><span class="en-only">Why does Worst-Fit leave larger leftover holes than Best-Fit?</span></p>
+        <button type="button" class="btn" data-reveal-target="why-os05"><span class="ar-only">اكشف التفسير</span><span class="en-only">Reveal Answer</span></button>
+        <div class="self-explain-ans" id="why-os05" hidden>
+          <span class="ar-only"><bdi dir="ltr">Best-Fit</bdi> يختار أصغر فتحة تكفي العملية فغالبا يخلّف وراءه فتات صغير جدا غير مفيد؛ أما <bdi dir="ltr">Worst-Fit</bdi> فيختار أكبر فتحة فالباقي منها غالبا يكون كبير كفاية لعملية ثانية!</span>
+          <span class="en-only">Best-Fit picks the tightest hole, producing tiny unusable sliver holes; Worst-Fit picks the largest hole so the leftover fragment is still large enough for another process.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: FLASHCARDS & MCQs -->
+    <section class="sec-card" id="sec-practice">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">04</span>
+          <h2><span class="ar-only">بطاقات المراجعة واختبر فهمك</span><span class="en-only">Flashcards &amp; Quick Check MCQs</span></h2>
+        </div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">1) حجم الصفحة <code>4 KB</code> (<code>4096 B</code>)، والعنوان المنطقي <code>9000</code>، وجدول الصفحات يقول <code>Page 2 → Frame 5</code>. كم العنوان الفعلي؟</span><span class="en-only">1) Page size = <code>4096 B</code>, logical address = <code>9000</code>, Page Table maps <code>Page 2 → Frame 5</code>. What is the physical address?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="1"><bdi dir="ltr">21288</bdi></button>
+          <button type="button" class="mcq-opt"><bdi dir="ltr">20480</bdi></button>
+          <button type="button" class="mcq-opt"><bdi dir="ltr">9000</bdi></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <code>p = ⌊9000/4096⌋ = 2</code>، <code>d = 9000 mod 4096 = 808</code> → العنوان الفعلي <code>5 × 4096 + 808 = 20480 + 808 = 21288</code>.</span><span class="en-only">Correct! <code>p = 2</code>, <code>d = 808</code> → Physical = <code>5 × 4096 + 808 = 21288</code>.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">2) إذا كان زمن الـ <bdi dir="ltr">TLB</bdi> يساوي <code>t = 10 ns</code>، وزمن الرام <code>m = 100 ns</code>، ونسبة الإصابة <code>α = 80%</code>. كم <bdi dir="ltr">EAT</bdi>؟</span><span class="en-only">2) Given TLB lookup <code>t = 10 ns</code>, RAM access <code>m = 100 ns</code>, hit ratio <code>α = 80%</code>. What is the EAT?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt"><bdi dir="ltr">110 ns</bdi></button>
+          <button type="button" class="mcq-opt" data-correct="1"><bdi dir="ltr">130 ns</bdi></button>
+          <button type="button" class="mcq-opt"><bdi dir="ltr">210 ns</bdi></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <code>EAT = 0.8(10+100) + 0.2(10+200) = 88 + 42 = 130 ns</code>.</span><span class="en-only">Correct! <code>EAT = 0.8(110) + 0.2(210) = 88 + 42 = 130 ns</code>.</span></div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>CPCS 361 · Chapter 05 · Main Memory, Paging &amp; TLB</span>
+      <a href="ch06-virtual-memory.html"><span class="ar-only">الفصل التالي: 06 · الذاكرة الافتراضية ←</span><span class="en-only">Next: 06 · Virtual Memory →</span></a>
+    </footer>
+  </main>
+
+  <script src="../os-ui.js"></script>
+  <script src="sim-ch05.js"></script>
+</body>
+</html>

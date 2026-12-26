@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-battle="0" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPCS 361 · الفصل 06 — الذاكرة الافتراضية واستبدال الصفحات (Virtual Memory)</title>
+  <link rel="icon" type="image/jpeg" href="../assets/logo-mark.jpg" />
+  <link rel="stylesheet" href="../os-kernel.css" />
+  <style>
+    .ux-hint-bar {
+      padding: 8px 12px; margin-bottom: 12px; border-radius: var(--radius-sm);
+      background: var(--cyan-soft); border: 1px dashed var(--cyan); color: var(--ink);
+      font-size: 0.85rem; font-weight: 700;
+    }
+    .pr-tbl th, .pr-tbl td { text-align: center; font-family: var(--font-mono); font-size: 0.86rem; padding: 7px 6px !important; }
+    .pr-tbl td.is-fault { background: var(--red-soft); color: var(--red-ink); font-weight: 800; }
+    .pr-tbl td.is-hit { background: var(--green-soft); color: var(--green-ink); font-weight: 800; }
+    .pr-tbl td.is-new { background: var(--amber-soft); color: var(--amber-ink); font-weight: 800; }
+    .pr-diy-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  </style>
+</head>
+<body data-chapter="ch06">
+
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="kernel-mark"><img src="../assets/logo-mark.jpg" alt="OS 361" /></span>
+      <span class="topbar-title">
+        <span class="ar-only">نظم التشغيل 1 · مرجع النواة ومراقب العتاد</span>
+        <span class="en-only">Operating Systems I · Kernel Spec Monitor</span>
+      </span>
+    </a>
+    <div class="topbar-controls">
+      <div class="seg-group" role="group" aria-label="Language and study mode">
+        <button type="button" class="seg-btn" data-mode="ar" aria-pressed="true">عربي</button>
+        <button type="button" class="seg-btn" data-mode="en" aria-pressed="false">English</button>
+        <button type="button" class="seg-btn" data-mode="battle" aria-pressed="false">الزبدة</button>
+      </div>
+      <button type="button" class="icon-btn" data-open-cheat aria-label="Open OS Formula Sheet">
+        <span class="ar-only">📐 القوانين</span><span class="en-only">📐 Formulas</span>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"><span class="ar-only">☀️ ورقة مواصفات</span><span class="en-only">☀️ Spec Sheet</span></button>
+    </div>
+  </header>
+
+  <nav class="chapter-rail" aria-label="Course chapters">
+    <a class="rail-link" href="../index.html"><span class="ar-only">فهرس المادة</span><span class="en-only">Course Map</span></a>
+    <a class="rail-link" href="ch01-os-intro-processes.html">01 · <bdi dir="ltr">Intro &amp; Procs</bdi></a>
+    <a class="rail-link" href="ch02-cpu-scheduling.html">02 · <bdi dir="ltr">CPU Sched</bdi></a>
+    <a class="rail-link" href="ch03-synchronization-semaphores.html">03 · <bdi dir="ltr">Sync &amp; Sem</bdi></a>
+    <a class="rail-link" href="ch04-deadlocks-bankers.html">04 · <bdi dir="ltr">Deadlocks ★</bdi></a>
+    <a class="rail-link" href="ch05-main-memory-paging.html">05 · <bdi dir="ltr">Memory &amp; TLB ★</bdi></a>
+    <a class="rail-link is-active" href="ch06-virtual-memory.html">06 · <bdi dir="ltr">Virtual Mem ★</bdi></a>
+    <a class="rail-link" href="ch07-mass-storage-disk.html">07 · <bdi dir="ltr">Disk Sched ★</bdi></a>
+    <a class="rail-link" href="ch08-files-io-security.html">08 · <bdi dir="ltr">Files / I/O / Sec ★</bdi></a>
+    <a class="rail-link is-exam" href="exam-simulator.html"><span class="ar-only">محاكي الاختبار</span><span class="en-only">Exam Sim</span></a>
+  </nav>
+
+  <main class="os-wrap">
+    <div class="battle-banner" role="status">
+      <span>⚡ وضع الزبدة شغال — Page Fault، قانون Demand Paging EAT، ورشة FIFO/OPT/LRU، و Belady's Anomaly. اضغط <kbd>L</kbd>.</span>
+    </div>
+
+    <section class="spec-hero">
+      <div class="reg-bar">
+        <span>CPCS 361 · CHAPTER 06 · POST-SEMAPHORES FINAL CORE ★ · DECK 18 (44 SLIDES)</span>
+        <span class="state-pill">VIRTUAL MEMORY · FIFO · OPTIMAL · LRU</span>
+      </div>
+      <div class="hero-body">
+        <div class="reg-code-box">
+          <span>CH</span>
+          <strong>06</strong>
+        </div>
+        <div>
+          <h1>
+            <span class="ar-only">الذاكرة الافتراضية: <bdi dir="ltr">Demand Paging</bdi>، استبدال الصفحات (<bdi dir="ltr">FIFO/OPT/LRU</bdi>)، و <bdi dir="ltr">Thrashing</bdi></span>
+            <span class="en-only">Virtual Memory: Demand Paging, Page Replacement (FIFO/OPT/LRU) &amp; Thrashing</span>
+          </h1>
+          <p class="hero-lead prose-long">
+            <span class="ar-only">
+              ما نحتاج نحمّل البرنامج كامل بالرام عشان يشتغل! في <strong><bdi dir="ltr">Demand Paging</bdi></strong> نجيب الصفحة من الهاردسك وقت الحاجة بس (عند <bdi dir="ltr">Page Fault</bdi>). هنا نضبط خطوات معالجة <bdi dir="ltr">Page Fault</bdi>، قانون <strong><bdi dir="ltr">EAT</bdi></strong>، ورشة جدول الإطارات لـ <strong><bdi dir="ltr">FIFO / Optimal / LRU</bdi></strong>، شذوذ <strong><bdi dir="ltr">Belady's Anomaly</bdi></strong>، وظاهرة <strong><bdi dir="ltr">Thrashing</bdi></strong>!
+            </span>
+            <span class="en-only">
+              Run programs larger than physical RAM using Demand Paging! Master the 6-step Page Fault handler, Demand Paging EAT, pen-and-paper FIFO / Optimal / LRU frame tables, Belady's Anomaly, Copy-on-Write, and Thrashing / Working-Set models!
+            </span>
+          </p>
+        </div>
+      </div>
+      <div class="spec-grid-4">
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">بت الصلاحية</span><span class="en-only">Valid-Invalid Bit</span></div>
+          <div class="spec-val"><bdi dir="ltr">v (RAM) · i (Fault)</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">خوارزميات الاستبدال</span><span class="en-only">Replacement Algos</span></div>
+          <div class="spec-val"><bdi dir="ltr">FIFO · OPT · LRU</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">شذوذ بيلادي</span><span class="en-only">Belady's Anomaly</span></div>
+          <div class="spec-val"><bdi dir="ltr">FIFO Only (3→4: 9→10)</bdi></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">إتقان الفصل</span><span class="en-only">Chapter Mastery</span></div>
+          <div class="mastery-row" style="margin-top:4px;">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch06"></div></div>
+            <span data-mastery-text="ch06">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 01: DEMAND PAGING, PAGE FAULT SVG & EAT -->
+    <section class="sec-card" id="sec-demand">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">01</span>
+          <h2>
+            <span class="ar-only">معالجة <bdi dir="ltr">Page Fault</bdi> (6 خطوات) وحساب <bdi dir="ltr">Demand Paging EAT</bdi></span>
+            <span class="en-only">6-Step Page Fault Handling &amp; Demand Paging EAT</span>
+          </h2>
+        </div>
+      </div>
+
+      <!-- 6-Step Page Fault Handling Pipeline SVG (Silberschatz Fig 9.6) -->
+      <div style="overflow-x:auto; direction:ltr; margin:12px 0;">
+        <svg viewBox="0 0 760 166" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="6-Step Page Fault Handling Pipeline (Silberschatz Fig. 9.6)" style="width:100%; max-width:760px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <defs>
+            <marker id="pf-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--ink)"/></marker>
+            <marker id="pf-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="var(--green)"/></marker>
+          </defs>
+          <rect x="4" y="4" width="752" height="158" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <text x="380" y="23" text-anchor="middle" fill="var(--red-ink)" font-size="11" font-weight="800">SILBERSCHATZ FIG. 9.6 · 6-STEP PAGE FAULT HANDLING PIPELINE (BIT = i ⇒ TRAP)</text>
+          <!-- Step 1 -->
+          <rect x="16" y="46" width="106" height="64" rx="4" fill="var(--bg-card)" stroke="var(--red)" stroke-width="2"/>
+          <circle cx="30" cy="46" r="10" fill="var(--red)"/><text x="30" y="50" text-anchor="middle" fill="#e6ecea" font-size="10" font-weight="800">1</text>
+          <text x="69" y="72" text-anchor="middle" fill="var(--red-ink)" font-size="9.5" font-weight="800">Reference</text>
+          <text x="69" y="90" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Page bit = i</text>
+          <line x1="122" y1="78" x2="136" y2="78" stroke="var(--ink)" stroke-width="2" marker-end="url(#pf-arr)"/>
+          <!-- Step 2 -->
+          <rect x="142" y="46" width="106" height="64" rx="4" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="2"/>
+          <circle cx="156" cy="46" r="10" fill="var(--amber)"/><text x="156" y="50" text-anchor="middle" fill="#0b100f" font-size="10" font-weight="800">2</text>
+          <text x="195" y="72" text-anchor="middle" fill="var(--amber-ink)" font-size="9.5" font-weight="800">Trap to OS</text>
+          <text x="195" y="90" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Check PCB</text>
+          <line x1="248" y1="78" x2="262" y2="78" stroke="var(--ink)" stroke-width="2" marker-end="url(#pf-arr)"/>
+          <!-- Step 3 -->
+          <rect x="268" y="46" width="106" height="64" rx="4" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/>
+          <circle cx="282" cy="46" r="10" fill="var(--cyan)"/><text x="282" y="50" text-anchor="middle" fill="#0b100f" font-size="10" font-weight="800">3</text>
+          <text x="321" y="72" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5" font-weight="800">Backing Store</text>
+          <text x="321" y="90" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Locate page</text>
+          <line x1="374" y1="78" x2="388" y2="78" stroke="var(--ink)" stroke-width="2" marker-end="url(#pf-arr)"/>
+          <!-- Step 4 -->
+          <rect x="394" y="46" width="106" height="64" rx="4" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/>
+          <circle cx="408" cy="46" r="10" fill="var(--cyan)"/><text x="408" y="50" text-anchor="middle" fill="#0b100f" font-size="10" font-weight="800">4</text>
+          <text x="447" y="72" text-anchor="middle" fill="var(--cyan-ink)" font-size="9.5" font-weight="800">Free Frame</text>
+          <text x="447" y="90" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Swap in RAM</text>
+          <line x1="500" y1="78" x2="514" y2="78" stroke="var(--ink)" stroke-width="2" marker-end="url(#pf-arr)"/>
+          <!-- Step 5 -->
+          <rect x="520" y="46" width="106" height="64" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+          <circle cx="534" cy="46" r="10" fill="var(--green)"/><text x="534" y="50" text-anchor="middle" fill="#0b100f" font-size="10" font-weight="800">5</text>
+          <text x="573" y="72" text-anchor="middle" fill="var(--green-ink)" font-size="9.5" font-weight="800">Reset Table</text>
+          <text x="573" y="90" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Set bit i → v</text>
+          <line x1="626" y1="78" x2="640" y2="78" stroke="var(--green)" stroke-width="2" marker-end="url(#pf-g)"/>
+          <!-- Step 6 -->
+          <rect x="646" y="46" width="98" height="64" rx="4" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2.2"/>
+          <circle cx="660" cy="46" r="10" fill="var(--green)"/><text x="660" y="50" text-anchor="middle" fill="#0b100f" font-size="10" font-weight="800">6</text>
+          <text x="695" y="72" text-anchor="middle" fill="var(--green-ink)" font-size="9.5" font-weight="800">Restart</text>
+          <text x="695" y="90" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Instruction!</text>
+          <text x="380" y="142" text-anchor="middle" fill="var(--ink-muted)" font-size="9.2">Dirty-Bit Optimization: Evicted victim page is written back to disk ONLY if Modify (Dirty) bit == 1!</text>
+        </svg>
+      </div>
+
+      <math display="block">
+        <mtext>EAT</mtext><mo>=</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo><mo>×</mo><mtext>ma</mtext><mo>+</mo><mi>p</mi><mo>×</mo><mtext>page_fault_time</mtext>
+      </math>
+      <math display="block">
+        <mtext>Example (ma = 200 ns, pf = 8 ms, p = 0.001)</mtext><mo>:</mo><mspace width="0.4em"/>
+        <mtext>EAT</mtext><mo>=</mo><mn>0.999</mn><mo>(</mo><mn>200</mn><mo>)</mo><mo>+</mo><mn>0.001</mn><mo>(</mo><mn>8,000,000</mn><mo>)</mo><mo>≈</mo><mn>8,200</mn><mspace width="0.2em"/><mtext>ns</mtext><mo>=</mo><mn>8.2</mn><mspace width="0.2em"/><mtext>µs (40× slower!)</mtext>
+      </math>
+    </section>
+
+    <!-- SECTION 02: STAR PEN-AND-PAPER PAGE REPLACEMENT SIMULATOR -->
+    <section class="sec-card" id="sec-pr-sim">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">02</span>
+          <h2>
+            <span class="ar-only">ورشة استبدال الصفحات (<bdi dir="ltr">FIFO · Optimal · LRU .exam-paper</bdi>)</span>
+            <span class="en-only">Pen-and-Paper Page Replacement Frame Table (FIFO / OPT / LRU)</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="sim-shell" id="pr-sim">
+        <div class="sim-toolbar">
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" data-pr-algo="fifo" aria-pressed="true">FIFO</button>
+            <button type="button" class="btn" data-pr-algo="opt" aria-pressed="false">Optimal (OPT)</button>
+            <button type="button" class="btn" data-pr-algo="lru" aria-pressed="false">LRU</button>
+          </div>
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" id="pr-mode-demo" aria-pressed="true"><span class="ar-only">ورّني أول</span><span class="en-only">Watch Demo</span></button>
+            <button type="button" class="btn" id="pr-mode-diy" aria-pressed="false"><span class="ar-only">جرّب بيدك</span><span class="en-only">Run Yourself</span></button>
+            <button type="button" class="btn btn-cyan" id="pr-frames-toggle"><span class="ar-only">الإطارات: 3</span><span class="en-only">Frames: 3</span></button>
+            <button type="button" class="btn btn-danger" id="pr-belady"><span class="ar-only">فخ Belady (3 vs 4)</span><span class="en-only">Belady Preset</span></button>
+            <button type="button" class="btn" id="pr-rand">🎲 <span class="ar-only">سلسلة عشوائية</span><span class="en-only">Random</span></button>
+          </div>
+        </div>
+
+        <div class="sim-stage">
+          <div class="ux-hint-bar" id="pr-hint"></div>
+          <div class="exam-paper" id="pr-paper"></div>
+        </div>
+
+        <div class="sim-log" id="pr-log"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: THRASHING, WORKING SET & SINGLE-SLIDE TRAPS -->
+    <section class="sec-card" id="sec-traps">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num is-trap">03</span>
+          <h2><span class="ar-only">ظاهرة <bdi dir="ltr">Thrashing</bdi> وفخاخ الشريحة الواحدة</span><span class="en-only">Thrashing, Working-Set &amp; Single-Slide Traps</span></h2>
+        </div>
+      </div>
+
+      <!-- Thrashing Curve SVG (Silberschatz Fig 9.18) -->
+      <div style="overflow-x:auto; direction:ltr; margin:12px 0 16px;">
+        <svg viewBox="0 0 740 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Thrashing Curve: CPU Utilization vs Degree of Multiprogramming" style="width:100%; max-width:740px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <rect x="4" y="4" width="732" height="202" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <text x="370" y="23" text-anchor="middle" fill="var(--red-ink)" font-size="11" font-weight="800">THRASHING CURVE: CPU UTILIZATION VS. DEGREE OF MULTIPROGRAMMING (FIG. 9.18)</text>
+          <!-- Axes -->
+          <line x1="86" y1="170" x2="684" y2="170" stroke="var(--ink)" stroke-width="2"/>
+          <line x1="86" y1="170" x2="86" y2="40" stroke="var(--ink)" stroke-width="2"/>
+          <polygon points="690,170 680,165 680,175" fill="var(--ink)"/>
+          <polygon points="86,34 81,44 91,44" fill="var(--ink)"/>
+          <text x="385" y="192" text-anchor="middle" fill="var(--ink-muted)" font-size="10.5" font-weight="700">Degree of Multiprogramming (Number of Active Processes) →</text>
+          <text x="28" y="108" text-anchor="middle" fill="var(--ink-muted)" font-size="10.5" font-weight="700" transform="rotate(-90 28 108)">CPU Utilization</text>
+          <!-- Subtle reference gridlines & Y-ticks -->
+          <line x1="86" y1="114" x2="680" y2="114" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>
+          <line x1="86" y1="62" x2="680" y2="62" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>
+          <text x="76" y="172" text-anchor="end" fill="var(--ink-dim)" font-size="9">0%</text>
+          <text x="76" y="118" text-anchor="end" fill="var(--ink-dim)" font-size="9">50%</text>
+          <text x="76" y="66" text-anchor="end" fill="var(--ink-dim)" font-size="9">95%</text>
+          <!-- Safe Zone vs Thrashing Zone Divider -->
+          <line x1="420" y1="42" x2="420" y2="170" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <rect x="424" y="46" width="250" height="122" fill="var(--red-soft)" opacity="0.45"/>
+          <text x="252" y="58" text-anchor="middle" fill="var(--green-ink)" font-size="10" font-weight="800">Healthy Multiprogramming (Σ WSS ≤ Frames)</text>
+          <text x="548" y="58" text-anchor="middle" fill="var(--red-ink)" font-size="10.5" font-weight="800">THRASHING ZONE (Σ WSS &gt; Frames)</text>
+          <!-- Utilization Curve: rises to peak then collapses sharply -->
+          <path d="M 92,164 C 160,112 290,68 416,66 C 436,66 446,120 468,154 C 492,164 560,165 660,166" fill="none" stroke="var(--green)" stroke-width="3"/>
+          <path d="M 416,66 C 436,66 446,120 468,154 C 492,164 560,165 660,166" fill="none" stroke="var(--red)" stroke-width="3.2"/>
+          <circle cx="416" cy="66" r="5.5" fill="var(--amber)" stroke="var(--bg-inset)" stroke-width="1.5"/>
+          <text x="416" y="84" text-anchor="middle" fill="var(--amber-ink)" font-size="9.5" font-weight="800">Optimal Peak</text>
+          <text x="556" y="140" text-anchor="middle" fill="var(--red-ink)" font-size="9.5">OS spends more time paging</text>
+          <text x="556" y="154" text-anchor="middle" fill="var(--red-ink)" font-size="9.5">than executing instructions!</text>
+        </svg>
+      </div>
+
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 1 — شذوذ <bdi dir="ltr">Belady's Anomaly</bdi> يحصل في <bdi dir="ltr">FIFO</bdi> فقط!</span><span class="en-only">Trap 1 — Belady's Anomaly Occurs ONLY in FIFO (Never OPT or LRU):</span></strong>
+        <p style="margin:6px 0 0;"><span class="ar-only">زيادة عدد الإطارات قد <em>تزيد</em> عدد الـ <bdi dir="ltr">Page Faults</bdi> في <code>FIFO</code> (جرب زر «فخ Belady» فوق: 3 إطارات = 9 أخطاء، 4 إطارات = 10 أخطاء!). أما <code>OPT</code> و <code>LRU</code> فهي <strong><bdi dir="ltr">Stack Algorithms</bdi></strong> مستحيل يصير فيها شذوذ بيلادي!</span><span class="en-only">Adding more frames can increase page faults in FIFO (try the Belady Preset: 3 frames = 9 faults, 4 frames = 10 faults!). OPT and LRU are Stack Algorithms and NEVER suffer Belady's Anomaly.</span></p>
+      </div>
+
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 2 — <bdi dir="ltr">Thrashing</bdi> ونموذج <bdi dir="ltr">Working-Set</bdi>:</span><span class="en-only">Trap 2 — Thrashing &amp; Working-Set Model:</span></strong>
+        <p style="margin:6px 0 0;"><span class="ar-only">يحصل <bdi dir="ltr">Thrashing</bdi> لما العملية تقضي وقت في الـ <bdi dir="ltr">Paging</bdi> أكثر من وقت التنفيذ لأن مجموع احتياجات العمليات يتجاوز الرام المتاحة (<code>D = Σ WSSᵢ &gt; m</code>)، فينهار استغلال الـ <bdi dir="ltr">CPU</bdi>! والحل إيقاف/تعليق بعض العمليات (<bdi dir="ltr">Suspend / Swap out</bdi>) أو استخدام <bdi dir="ltr">Local Replacement</bdi>.</span><span class="en-only">Thrashing happens when a process spends more time paging than executing (<code>D = Σ WSS_i &gt; m</code>), causing CPU utilization to collapse! Fix: suspend/swap out processes or enforce Working-Set / PFF control.</span></p>
+      </div>
+
+      <div class="self-explain">
+        <strong><span class="ar-only">🧠 سؤال «ليش؟»:</span><span class="en-only">🧠 "Why?" Self-Explanation:</span></strong>
+        <p style="margin:6px 0 10px;"><span class="ar-only">ليش ما نقدر نطبّق خوارزمية <bdi dir="ltr">Optimal (OPT)</bdi> فعليا داخل أنظمة التشغيل الحقيقية؟</span><span class="en-only">Why is Optimal (OPT) page replacement impossible to implement in real operating systems?</span></p>
+        <button type="button" class="btn" data-reveal-target="why-os06"><span class="ar-only">اكشف التفسير</span><span class="en-only">Reveal Answer</span></button>
+        <div class="self-explain-ans" id="why-os06" hidden>
+          <span class="ar-only">لأنها تتطلب معرفة <strong>المستقبل</strong> (أي صفحة ما راح نستخدمها لأطول مدة قادمة)! لذا نستخدمها فقط كمعيار قياس (<bdi dir="ltr">Benchmark</bdi>) لمقارنة خوارزميات مثل <code>LRU</code>.</span>
+          <span class="en-only">Because it requires future knowledge of the reference string (which page will not be used for the longest time in the future). It is used strictly as a theoretical benchmark!</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: MCQs -->
+    <section class="sec-card" id="sec-practice">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">04</span>
+          <h2><span class="ar-only">اختبر فهمك</span><span class="en-only">Quick Check MCQs</span></h2>
+        </div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">1) أي خوارزمية استبدال صفحات تُصاب بشذوذ <bdi dir="ltr">Belady's Anomaly</bdi>؟</span><span class="en-only">1) Which page replacement algorithm suffers from Belady's Anomaly?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="1"><bdi dir="ltr">FIFO</bdi></button>
+          <button type="button" class="mcq-opt"><bdi dir="ltr">LRU</bdi></button>
+          <button type="button" class="mcq-opt"><bdi dir="ltr">Optimal (OPT)</bdi></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <code>FIFO</code> فقط؛ بينما <code>LRU</code> و <code>OPT</code> خوارزميات <bdi dir="ltr">Stack</bdi> لا تصاب به أبدا.</span><span class="en-only">Correct! Only FIFO; LRU and OPT are Stack algorithms immune to Belady's Anomaly.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">2) في استبدال الصفحات، <bdi dir="ltr">LRU</bdi> يختار الضحية بناء على:</span><span class="en-only">2) LRU page replacement selects the victim page that:</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt"><span class="ar-only">دخلت الذاكرة أولا</span><span class="en-only">Entered memory first</span></button>
+          <button type="button" class="mcq-opt" data-correct="1"><span class="ar-only">لم تُستخدم لأطول مدة في الماضي</span><span class="en-only">Has not been used for the longest time in the past</span></button>
+          <button type="button" class="mcq-opt"><span class="ar-only">لن تُستخدم لأطول مدة في المستقبل</span><span class="en-only">Will not be used for the longest time in the future</span></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! <code>LRU</code> ينظر للماضي (<bdi dir="ltr">Least Recently Used</bdi>)، بينما <code>OPT</code> ينظر للمستقبل و <code>FIFO</code> يعتمد على وقت الدخول.</span><span class="en-only">Correct! LRU looks backward in time, OPT looks forward, and FIFO uses arrival order.</span></div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>CPCS 361 · Chapter 06 · Virtual Memory &amp; Page Replacement</span>
+      <a href="ch07-mass-storage-disk.html"><span class="ar-only">الفصل التالي: 07 · جدولة القرص الصلب ←</span><span class="en-only">Next: 07 · Mass Storage &amp; Disk Scheduling →</span></a>
+    </footer>
+  </main>
+
+  <script src="../os-ui.js"></script>
+  <script src="sim-ch06.js"></script>
+</body>
+</html>

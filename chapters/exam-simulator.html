@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-battle="0" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPCS 361 · محاكي الاختبار التطبيقي الشامل (60 درجة)</title>
+  <link rel="icon" type="image/jpeg" href="../assets/logo-mark.jpg" />
+  <link rel="stylesheet" href="../os-kernel.css" />
+</head>
+<body data-chapter="exam-sim">
+
+  <!-- Persistent Kernel Monitor Topbar -->
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="kernel-mark"><img src="../assets/logo-mark.jpg" alt="OS 361" /></span>
+      <span class="topbar-title">
+        <span class="ar-only">محاكي الاختبار التطبيقي الشامل (60 درجة)</span>
+        <span class="en-only">Applied OS Exam Simulator (60 Marks)</span>
+      </span>
+    </a>
+
+    <div class="topbar-controls">
+      <div class="seg-group" role="group" aria-label="Language and study mode">
+        <button type="button" class="seg-btn" data-mode="ar" aria-pressed="true">عربي</button>
+        <button type="button" class="seg-btn" data-mode="en" aria-pressed="false">English</button>
+        <button type="button" class="seg-btn" data-mode="battle" aria-pressed="false">الزبدة</button>
+      </div>
+      <button type="button" class="icon-btn" data-open-cheat aria-label="Open OS Formula Sheet">
+        <span class="ar-only">📐 القوانين</span>
+        <span class="en-only">📐 Formulas</span>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"><span class="ar-only">☀️ ورقة مواصفات</span><span class="en-only">☀️ Spec Sheet</span></button>
+    </div>
+  </header>
+
+  <!-- Chronological Chapter Rail -->
+  <nav class="chapter-rail" aria-label="Course chapters">
+    <a class="rail-link" href="../index.html"><span class="ar-only">← فهرس المادة</span><span class="en-only">← Index</span></a>
+    <a class="rail-link" href="ch01-os-intro-processes.html">01 · <bdi dir="ltr">Intro &amp; Procs</bdi></a>
+    <a class="rail-link" href="ch02-cpu-scheduling.html">02 · <bdi dir="ltr">CPU Sched</bdi></a>
+    <a class="rail-link" href="ch03-synchronization-semaphores.html">03 · <bdi dir="ltr">Sync &amp; Sem</bdi></a>
+    <a class="rail-link" href="ch04-deadlocks-bankers.html">04 · <bdi dir="ltr">Deadlocks ★</bdi></a>
+    <a class="rail-link" href="ch05-main-memory-paging.html">05 · <bdi dir="ltr">Memory &amp; TLB ★</bdi></a>
+    <a class="rail-link" href="ch06-virtual-memory.html">06 · <bdi dir="ltr">Virtual Mem ★</bdi></a>
+    <a class="rail-link" href="ch07-mass-storage-disk.html">07 · <bdi dir="ltr">Disk Sched ★</bdi></a>
+    <a class="rail-link" href="ch08-files-io-security.html">08 · <bdi dir="ltr">Files / I/O / Sec ★</bdi></a>
+    <a class="rail-link is-exam is-active" href="exam-simulator.html"><span class="ar-only">محاكي الاختبار</span><span class="en-only">Exam Sim</span></a>
+  </nav>
+
+  <main class="os-wrap">
+
+    <!-- Exam Control Hero -->
+    <section class="spec-hero">
+      <div class="reg-bar">
+        <span>CPCS 361 · APPLIED PRACTICE BANK · PROBLEM SETS A–D</span>
+        <span class="state-pill is-red" id="ex-timer-badge">120:00</span>
+      </div>
+      <div class="hero-body">
+        <div class="reg-code-box" style="border-color:var(--red);">
+          <span>MARKS</span>
+          <strong id="ex-total-score" style="color:var(--red-ink);">0/60</strong>
+        </div>
+        <div>
+          <h1>
+            <span class="ar-only">محاكي الاختبار التطبيقي الشامل لنظم التشغيل</span>
+            <span class="en-only">Timed 120-Minute Applied OS Exam Simulator</span>
+          </h1>
+          <p class="hero-lead prose-long">
+            <span class="ar-only">
+              اختبار تطبيقي كامل من 60 درجة: <strong>الجزء الأول (30 درجة)</strong> 6 مسائل حسابية مصححة فوريا مع حل <bdi dir="ltr">MathML</bdi> خطوة بخطوة، و<strong>الجزء الثاني (30 درجة)</strong> 5 مسائل مقالية مع مساحة حل وتقييم ذاتي (0–6).
+            </span>
+            <span class="en-only">
+              Full 60-mark applied exam: Part 1 (30 pts) = 6 auto-graded procedural problems with MathML Formula → Substitution → Result feedback; Part 2 (30 pts) = 5 written Makali problems with scratchpads &amp; 0–6 rubrics.
+            </span>
+          </p>
+          <div class="sim-btn-row" style="margin-top:14px;">
+            <button type="button" class="btn btn-primary" id="ex-timer-start"><span class="ar-only">▶ ابدأ المؤقت</span><span class="en-only">▶ Start Timer</span></button>
+            <button type="button" class="btn" id="ex-timer-reset"><span class="ar-only">↺ إعادة المؤقت</span><span class="en-only">↺ Reset</span></button>
+            <button type="button" class="btn btn-cyan" id="ex-new-set"><span class="ar-only">🎲 نموذج مسائل جديد</span><span class="en-only">🎲 New Procedural Set</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         PART 1: 6 AUTO-GRADED PROCEDURAL PROBLEMS (30 MARKS)
+         ================================================================ -->
+    <section class="sec-card" id="sec-part1">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">PART 1</span>
+          <h2>
+            <span class="ar-only">الجزء الأول: 6 مسائل حسابية مصححة فوريا (30 درجة)</span>
+            <span class="en-only">Part 1: 6 Auto-Graded Procedural Problems (30 Marks)</span>
+          </h2>
+        </div>
+        <span id="ex-p1-score" style="font-family:var(--font-mono);font-weight:800;color:var(--green-ink);">0 / 30</span>
+      </div>
+
+      <div id="ex-p1-container"></div>
+
+      <div class="sim-btn-row" style="margin-top:14px;">
+        <button type="button" class="btn btn-primary" id="ex-grade-p1"><span class="ar-only">✓ صحح الجزء الأول واعرض خطوات MathML</span><span class="en-only">✓ Grade Part 1 &amp; Show MathML Steps</span></button>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         PART 2: 5 WRITTEN MAKALI PROBLEMS (30 MARKS)
+         ================================================================ -->
+    <section class="sec-card" id="sec-part2">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num is-trap">PART 2</span>
+          <h2>
+            <span class="ar-only">الجزء الثاني: 5 مسائل مقالية وتصميمية (30 درجة · تقييم ذاتي)</span>
+            <span class="en-only">Part 2: 5 Written Applied Problems (30 Marks · Self-Grade)</span>
+          </h2>
+        </div>
+        <span id="ex-p2-score" style="font-family:var(--font-mono);font-weight:800;color:var(--amber-ink);">0 / 30</span>
+      </div>
+
+      <!-- W1 -->
+      <div class="exam-paper">
+        <div class="exam-paper-head">
+          <span>W1 (6 pts) — <span class="ar-only">خوارزمية المصرفي (<bdi dir="ltr">Banker's Safety &amp; Request</bdi>)</span><span class="en-only">Banker's Safety &amp; Resource-Request Trace</span></span>
+          <select class="ex-w-grade" data-w="1" aria-label="W1 self grade"><option value="0">0 / 6</option><option value="2">2 / 6</option><option value="4">4 / 6</option><option value="6">6 / 6</option></select>
+        </div>
+        <p><span class="ar-only">بفرض 3 عمليات <code>P0, P1, P2</code> وموردين <code>A, B</code>: <code>Available = [2, 1]</code>، و <code>Alloc = [[1,0],[2,1],[1,2]]</code>، و <code>Max = [[3,2],[3,2],[3,3]]</code>. احسب مصفوفة <code>Need</code> وهل النظام آمن (<bdi dir="ltr">Safe</bdi>)؟</span><span class="en-only">Given P0, P1, P2 with Available=[2,1], Alloc=[[1,0],[2,1],[1,2]], Max=[[3,2],[3,2],[3,3]]. Compute Need and determine if the system is Safe.</span></p>
+        <textarea rows="3" style="width:100%;background:var(--bg-sheet);color:var(--ink);border:1px solid var(--border-strong);padding:8px;font-family:var(--font-mono);" placeholder="Write your Need matrix & safe sequence..."></textarea>
+        <div style="margin-top:8px;"><button type="button" class="btn" data-reveal-target="ex-w1-sol"><span class="ar-only">اكشف الحل النموذجي</span><span class="en-only">Reveal Model Solution</span></button></div>
+        <div id="ex-w1-sol" class="self-explain-ans" hidden>
+          <math display="block"><mrow><mtext>Need</mtext><mo>=</mo><mtext>Max</mtext><mo>−</mo><mtext>Alloc</mtext><mo>⇒</mo><msub><mi>P</mi><mn>0</mn></msub><mo>[</mo><mn>2</mn><mo>,</mo><mn>2</mn><mo>]</mo><mo>,</mo><mspace width="0.5em"/><msub><mi>P</mi><mn>1</mn></msub><mo>[</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo>]</mo><mo>,</mo><mspace width="0.5em"/><msub><mi>P</mi><mn>2</mn></msub><mo>[</mo><mn>2</mn><mo>,</mo><mn>1</mn><mo>]</mo></mrow></math>
+          <p style="margin:6px 0 0;"><span class="ar-only">نبدأ بـ <code>Work=[2,1]</code>: <code>P1</code> (<code>[1,1]≤[2,1]</code>) يخلص ← <code>Work=[4,2]</code>؛ ثم <code>P0</code> ← <code>Work=[5,2]</code>؛ ثم <code>P2</code> ← <code>Work=[6,4]</code>. النظام <strong>آمن (<bdi dir="ltr">Safe</bdi>)</strong> بالتسلسل <code>&lt;P1, P0, P2&gt;</code>.</span><span class="en-only">Work=[2,1] → P1 finishes (Work=[4,2]) → P0 finishes (Work=[5,2]) → P2 finishes (Work=[6,4]). System is SAFE with &lt;P1, P0, P2&gt;.</span></p>
+        </div>
+      </div>
+
+      <!-- W2 -->
+      <div class="exam-paper">
+        <div class="exam-paper-head">
+          <span>W2 (6 pts) — <span class="ar-only">الذاكرة الافتراضية (<bdi dir="ltr">Demand Paging EAT</bdi>) وشذوذ بيلادي</span><span class="en-only">Demand Paging EAT &amp; Belady's Anomaly</span></span>
+          <select class="ex-w-grade" data-w="2" aria-label="W2 self grade"><option value="0">0 / 6</option><option value="2">2 / 6</option><option value="4">4 / 6</option><option value="6">6 / 6</option></select>
+        </div>
+        <p><span class="ar-only">إذا كان زمن الوصول للذاكرة <code>ma = 200 ns</code>، وزمن خدمة <bdi dir="ltr">Page Fault</bdi> هو <code>8 ms</code> (أي <code>8,000,000 ns</code>)، ونسبة <bdi dir="ltr">Page Fault</bdi> هي <code>p = 0.001</code>. احسب <bdi dir="ltr">EAT</bdi> واشرح ليش تعاني <bdi dir="ltr">FIFO</bdi> من شذوذ بيلادي بينما <bdi dir="ltr">LRU</bdi> ما تعاني منه.</span><span class="en-only">Given ma=200 ns, page-fault service time=8 ms, p=0.001. Compute EAT and explain why FIFO suffers Belady's Anomaly while LRU does not.</span></p>
+        <textarea rows="3" style="width:100%;background:var(--bg-sheet);color:var(--ink);border:1px solid var(--border-strong);padding:8px;font-family:var(--font-mono);" placeholder="Write your EAT derivation & explanation..."></textarea>
+        <div style="margin-top:8px;"><button type="button" class="btn" data-reveal-target="ex-w2-sol"><span class="ar-only">اكشف الحل النموذجي</span><span class="en-only">Reveal Model Solution</span></button></div>
+        <div id="ex-w2-sol" class="self-explain-ans" hidden>
+          <math display="block"><mrow><mtext>EAT</mtext><mo>=</mo><mo>(</mo><mn>1</mn><mo>−</mo><mn>0.001</mn><mo>)</mo><mo>(</mo><mn>200</mn><mo>)</mo><mo>+</mo><mn>0.001</mn><mo>(</mo><mn>8,000,000</mn><mo>)</mo><mo>=</mo><mn>199.8</mn><mo>+</mo><mn>8000</mn><mo>=</mo><mn>8199.8</mn><mspace width="0.3em"/><mtext>ns</mtext></mrow></math>
+          <p style="margin:6px 0 0;"><span class="ar-only"><bdi dir="ltr">LRU</bdi> و <bdi dir="ltr">Optimal</bdi> خوارزميات <bdi dir="ltr">Stack Algorithms</bdi> (مجموعة الصفحات في <bdi dir="ltr">n</bdi> إطارات دائما مجموعة جزئية من <bdi dir="ltr">n+1</bdi> إطارات)، أما <bdi dir="ltr">FIFO</bdi> فليست كذلك.</span><span class="en-only">LRU and Optimal are Stack Algorithms (pages in n frames are always a subset of n+1 frames); FIFO is not, allowing more frames to cause more faults.</span></p>
+        </div>
+      </div>
+
+      <!-- W3 -->
+      <div class="exam-paper">
+        <div class="exam-paper-head">
+          <span>W3 (6 pts) — <span class="ar-only">مقارنة جدولة القرص (سؤال السلايد 13)</span><span class="en-only">Disk Scheduling Strategy Comparison</span></span>
+          <select class="ex-w-grade" data-w="3" aria-label="W3 self grade"><option value="0">0 / 6</option><option value="2">2 / 6</option><option value="4">4 / 6</option><option value="6">6 / 6</option></select>
+        </div>
+        <p><span class="ar-only">اشرح الفرق الجوهري بين <bdi dir="ltr">SCAN</bdi> و <bdi dir="ltr">C-SCAN</bdi> و <bdi dir="ltr">LOOK</bdi> من حيث حركة الرأس وزمن الانتظار، وليش قد تسبب <bdi dir="ltr">SSTF</bdi> تجويعا (<bdi dir="ltr">Starvation</bdi>).</span><span class="en-only">Contrast SCAN, C-SCAN, and LOOK in arm movement and wait-time uniformity, and explain why SSTF can cause starvation.</span></p>
+        <textarea rows="3" style="width:100%;background:var(--bg-sheet);color:var(--ink);border:1px solid var(--border-strong);padding:8px;font-family:var(--font-mono);" placeholder="Write your comparison..."></textarea>
+        <div style="margin-top:8px;"><button type="button" class="btn" data-reveal-target="ex-w3-sol"><span class="ar-only">اكشف الحل النموذجي</span><span class="en-only">Reveal Model Solution</span></button></div>
+        <div id="ex-w3-sol" class="self-explain-ans" hidden>
+          <p style="margin:0;"><span class="ar-only"><bdi dir="ltr">SCAN</bdi> يذهب لطرف القرص (0/max) ويعكس ويخدم بالعودة؛ <bdi dir="ltr">C-SCAN</bdi> يخدم باتجاه واحد فقط ويرجع للبداية بدون خدمة فيحقق عدالة انتظار؛ <bdi dir="ltr">LOOK</bdi> يعكس عند آخر طلب بدون الذهاب للطرف الفارغ؛ <bdi dir="ltr">SSTF</bdi> كـ <bdi dir="ltr">SJF</bdi> يفضل الطلبات القريبة باستمرار فيجوع البعيدة.</span><span class="en-only">SCAN hits 0/max and services both ways; C-SCAN wraps to 0 without servicing on return for uniform wait times; LOOK stops at last request; SSTF (like SJF) can starve distant cylinders.</span></p>
+        </div>
+      </div>
+
+      <!-- W4 -->
+      <div class="exam-paper">
+        <div class="exam-paper-head">
+          <span>W4 (6 pts) — <span class="ar-only">فخ ترتيب <bdi dir="ltr">wait()</bdi> في مشكلة المنتج والمستهلك (<bdi dir="ltr">Producer-Consumer</bdi>)</span><span class="en-only">Producer-Consumer Semaphore Order Trap</span></span>
+          <select class="ex-w-grade" data-w="4" aria-label="W4 self grade"><option value="0">0 / 6</option><option value="2">2 / 6</option><option value="4">4 / 6</option><option value="6">6 / 6</option></select>
+        </div>
+        <p><span class="ar-only">في حل <bdi dir="ltr">Bounded-Buffer</bdi> بالسيمافورات (<code>mutex=1, empty=N, full=0</code>)، وش يصير لو عكسنا ترتيب <code>wait(empty)</code> و <code>wait(mutex)</code> داخل <bdi dir="ltr">Producer</bdi>؟</span><span class="en-only">In Bounded-Buffer (mutex=1, empty=N, full=0), what happens if Producer swaps wait(empty) and wait(mutex)?</span></p>
+        <textarea rows="3" style="width:100%;background:var(--bg-sheet);color:var(--ink);border:1px solid var(--border-strong);padding:8px;font-family:var(--font-mono);" placeholder="Explain the deadlock scenario..."></textarea>
+        <div style="margin-top:8px;"><button type="button" class="btn" data-reveal-target="ex-w4-sol"><span class="ar-only">اكشف الحل النموذجي</span><span class="en-only">Reveal Model Solution</span></button></div>
+        <div id="ex-w4-sol" class="self-explain-ans" hidden>
+          <p style="margin:0;"><span class="ar-only">يحدث <strong><bdi dir="ltr">Deadlock</bdi> فوري</strong> عندما يمتلئ المخزن (<code>empty=0</code>): يمسك <bdi dir="ltr">Producer</bdi> قفل <code>mutex</code> ثم ينام عند <code>wait(empty)</code>، فيأتي <bdi dir="ltr">Consumer</bdi> ليفرغ خانة لكنه يتوقف عند <code>wait(mutex)</code> للأبد!</span><span class="en-only">Immediate Deadlock when buffer is full (empty=0): Producer holds mutex and blocks on wait(empty), while Consumer cannot enter wait(mutex) to signal(empty)!</span></p>
+        </div>
+      </div>
+
+      <!-- W5 -->
+      <div class="exam-paper">
+        <div class="exam-paper-head">
+          <span>W5 (6 pts) — <span class="ar-only">تخصيص الملفات (<bdi dir="ltr">Contiguous/Linked/Indexed</bdi>) و <bdi dir="ltr">DMA vs Polling</bdi></span><span class="en-only">File Allocation &amp; I/O Transfer Tradeoffs</span></span>
+          <select class="ex-w-grade" data-w="5" aria-label="W5 self grade"><option value="0">0 / 6</option><option value="2">2 / 6</option><option value="4">4 / 6</option><option value="6">6 / 6</option></select>
+        </div>
+        <p><span class="ar-only">قارن بين <bdi dir="ltr">Contiguous</bdi> و <bdi dir="ltr">Linked</bdi> و <bdi dir="ltr">Indexed</bdi> في الوصول المباشر والتجزئة الخارجية، واشرح كيف يوفر <bdi dir="ltr">DMA</bdi> وقت المعالج مقارنة بـ <bdi dir="ltr">Polling</bdi>.</span><span class="en-only">Compare Contiguous, Linked, and Indexed allocation on direct access &amp; external fragmentation, and explain how DMA saves CPU cycles over Polling.</span></p>
+        <textarea rows="3" style="width:100%;background:var(--bg-sheet);color:var(--ink);border:1px solid var(--border-strong);padding:8px;font-family:var(--font-mono);" placeholder="Write your comparison..."></textarea>
+        <div style="margin-top:8px;"><button type="button" class="btn" data-reveal-target="ex-w5-sol"><span class="ar-only">اكشف الحل النموذجي</span><span class="en-only">Reveal Model Solution</span></button></div>
+        <div id="ex-w5-sol" class="self-explain-ans" hidden>
+          <p style="margin:0;"><span class="ar-only"><bdi dir="ltr">Contiguous</bdi>: وصول مباشر سريع + تجزئة خارجية؛ <bdi dir="ltr">Linked</bdi>: لا تجزئة + وصول عشوائي بطيء؛ <bdi dir="ltr">Indexed</bdi>: وصول مباشر سريع + لا تجزئة (مع تكلفة بلوك الفهرس). و <bdi dir="ltr">DMA</bdi> ينقل كتل البيانات مباشرة للذاكرة عبر <bdi dir="ltr">Bus Mastering</bdi> ويرسل مقاطعة واحدة بدل إشغال المعالج بحلقة <bdi dir="ltr">Busy-Wait</bdi> لكل بايت.</span><span class="en-only">Contiguous: fast direct + ext frag; Linked: no ext frag + slow random; Indexed: fast direct + no ext frag (index block overhead). DMA transfers bulk data directly to RAM and interrupts once instead of busy-waiting per byte.</span></p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>CPCS 361 · Applied Comprehensive OS Exam Simulator</span>
+      <span><a href="../index.html"><span class="ar-only">العودة لفهرس المادة ←</span><span class="en-only">Back to Course Map →</span></a></span>
+    </footer>
+  </main>
+
+  <script src="../os-ui.js"></script>
+  <script src="sim-exam.js"></script>
+</body>
+</html>

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-battle="0" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPCS 361 · 01 — مقدمة نظم التشغيل والعمليات والخيوط</title>
+  <link rel="icon" type="image/jpeg" href="../assets/logo-mark.jpg" />
+  <link rel="stylesheet" href="../os-kernel.css" />
+  <style>
+    .ux-hint-bar {
+      padding: 9px 14px;
+      background: var(--cyan-soft);
+      border-bottom: 1px solid var(--border-strong);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .pcb-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+    .pcb-cell {
+      padding: 8px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .pcb-cell span { display: block; color: var(--ink-dim); font-size: 0.72rem; }
+    .pcb-cell strong { color: var(--green-ink); }
+    .os-state-node.is-clickable rect { cursor: pointer; }
+    .os-state-node.is-clickable:hover rect { stroke-width: 3; }
+  </style>
+</head>
+<body data-chapter="ch01">
+
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="kernel-mark"><img src="../assets/logo-mark.jpg" alt="OS 361" /></span>
+      <span class="topbar-title">
+        <span class="ar-only">الفصل 01 · المقدمة والعمليات والخيوط</span>
+        <span class="en-only">Ch 01 · OS Intro, Processes &amp; Threads</span>
+      </span>
+    </a>
+    <div class="topbar-controls">
+      <div class="seg-group" role="group" aria-label="Language and study mode">
+        <button type="button" class="seg-btn" data-mode="ar" aria-pressed="true">عربي</button>
+        <button type="button" class="seg-btn" data-mode="en" aria-pressed="false">English</button>
+        <button type="button" class="seg-btn" data-mode="battle" aria-pressed="false">الزبدة</button>
+      </div>
+      <button type="button" class="icon-btn" data-open-cheat aria-label="Open OS Formula Sheet">
+        <span class="ar-only">📐 القوانين</span>
+        <span class="en-only">📐 Formulas</span>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme"><span class="ar-only">☀️ ورقة مواصفات</span><span class="en-only">☀️ Spec Sheet</span></button>
+    </div>
+  </header>
+
+  <nav class="chapter-rail" aria-label="Course chapters">
+    <a class="rail-link" href="../index.html"><span class="ar-only">← فهرس المادة</span><span class="en-only">← Course Map</span></a>
+    <a class="rail-link is-active" href="ch01-os-intro-processes.html">01 · <bdi dir="ltr">Intro &amp; Procs</bdi></a>
+    <a class="rail-link" href="ch02-cpu-scheduling.html">02 · <bdi dir="ltr">CPU Sched</bdi></a>
+    <a class="rail-link" href="ch03-synchronization-semaphores.html">03 · <bdi dir="ltr">Sync &amp; Sem</bdi></a>
+    <a class="rail-link" href="ch04-deadlocks-bankers.html">04 · <bdi dir="ltr">Deadlocks ★</bdi></a>
+    <a class="rail-link" href="ch05-main-memory-paging.html">05 · <bdi dir="ltr">Memory &amp; TLB ★</bdi></a>
+    <a class="rail-link" href="ch06-virtual-memory.html">06 · <bdi dir="ltr">Virtual Mem ★</bdi></a>
+    <a class="rail-link" href="ch07-mass-storage-disk.html">07 · <bdi dir="ltr">Disk Sched ★</bdi></a>
+    <a class="rail-link" href="ch08-files-io-security.html">08 · <bdi dir="ltr">Files / I/O / Sec ★</bdi></a>
+    <a class="rail-link is-exam" href="exam-simulator.html"><span class="ar-only">محاكي الاختبار</span><span class="en-only">Exam Sim</span></a>
+  </nav>
+
+  <main class="os-wrap">
+    <div class="battle-banner" role="status">
+      <span>⚡ وضع الزبدة شغال — تشوف بس الجداول، المحاكي التفاعلي، والفخاخ. اضغط <kbd>L</kbd> للتبديل.</span>
+    </div>
+
+    <section class="spec-hero">
+      <div class="reg-bar">
+        <span>CPCS 361 · CHAPTER 01 · DECKS 01–03 (265 SLIDES)</span>
+        <span class="state-pill is-cyan">PRE-MIDTERM BASE</span>
+      </div>
+      <div class="hero-body">
+        <div class="reg-code-box">
+          <span>CH</span>
+          <strong>01</strong>
+        </div>
+        <div>
+          <h1>
+            <span class="ar-only">مقدمة نظم التشغيل، العمليات (<bdi dir="ltr">Processes</bdi>)، و <bdi dir="ltr">PCB</bdi>، والخيوط (<bdi dir="ltr">Threads</bdi>)</span>
+            <span class="en-only">OS Introduction, Dual-Mode, Process Lifecycle, PCB &amp; Threads</span>
+          </h1>
+          <p class="hero-lead prose-long">
+            <span class="ar-only">
+              كيف يحمي نظام التشغيل العتاد عبر <strong>وضع النواة والمستخدم (<bdi dir="ltr">Dual-Mode</bdi>)</strong>؟ وش الفرق بين البرنامج والعملية؟ وكيف يتنقل المعالج بين العمليات عبر <strong><bdi dir="ltr">PCB</bdi></strong> و <strong><bdi dir="ltr">Context Switch</bdi></strong>؟ هذا الفصل يضبط لك أساسيات النواة قبل الجدولة والجمود والذاكرة.
+            </span>
+            <span class="en-only">
+              How does the OS protect hardware via Dual-Mode execution and System Calls? What separates a passive program from an active process? Master PCB internals, the 5-State Process Lifecycle, Context Switching overhead, IPC, and Multithreading models.
+            </span>
+          </p>
+        </div>
+      </div>
+      <div class="spec-grid-4">
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">بت الوضع</span><span class="en-only">Mode Bit</span></div>
+          <div class="spec-val"><code>0 = Kernel</code> · <code>1 = User</code></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">أقسام العملية</span><span class="en-only">Process Memory</span></div>
+          <div class="spec-val"><code>Text · Data · Heap · Stack</code></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">حالات العملية</span><span class="en-only">Process States</span></div>
+          <div class="spec-val"><span class="ar-only">5 حالات + محاكي حي</span><span class="en-only">5 States + Live Monitor</span></div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label"><span class="ar-only">إتقان الفصل</span><span class="en-only">Chapter Mastery</span></div>
+          <div class="mastery-row" style="margin-top:4px;">
+            <div class="mastery-track"><div class="mastery-fill" data-mastery-fill="ch01"></div></div>
+            <span data-mastery-text="ch01">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 01: DUAL-MODE, SYSTEM CALLS & OS STRUCTURES -->
+    <section class="sec-card" id="sec-dualmode">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">01</span>
+          <h2>
+            <span class="ar-only">دور نظام التشغيل، <bdi dir="ltr">Dual-Mode</bdi>، استدعاءات النظام (<bdi dir="ltr">System Calls</bdi>)</span>
+            <span class="en-only">OS Roles, Dual-Mode Protection &amp; System Calls</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="intuition-panel">
+        <p class="ar-only" style="margin:0;">
+          نظام التشغيل له دوران رئيسيان: <strong>موزّع موارد (<bdi dir="ltr">Resource Allocator</bdi>)</strong> و<strong>برنامج تحكم (<bdi dir="ltr">Control Program</bdi>)</strong>، والبرنامج الوحيد اللي يشتغل طول الوقت هو <strong>النواة (<bdi dir="ltr">Kernel</bdi>)</strong>. ولحماية العتاد، العتاد فيه بت واحد اسمه <strong><bdi dir="ltr">Mode Bit</bdi></strong>: القيمة <code>1</code> = وضع المستخدم (<bdi dir="ltr">User Mode</bdi>)، والقيمة <code>0</code> = وضع النواة (<bdi dir="ltr">Kernel Mode</bdi>). أي برنامج مستخدم يبي يقرأ ملف أو يطبع لازم يطلب خدمة عبر <strong><bdi dir="ltr">System Call</bdi></strong> (يرفع <code>Trap</code> فيتحول بت الوضع إلى <code>0</code>، تنفذ النواة، ثم ترجعه <code>1</code>).
+        </p>
+        <p class="en-only" style="margin:0;">
+          The OS acts as a <strong>Resource Allocator</strong> and <strong>Control Program</strong>; the one program running at all times is the <strong>Kernel</strong>. Hardware enforces protection using a <strong>Mode Bit</strong> (<code>0 = Kernel</code>, <code>1 = User</code>). Privileged instructions execute ONLY in Kernel Mode; user apps invoke a <strong>System Call</strong> (trap) to transition <code>1 → 0</code> and back <code>0 → 1</code>.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3><span class="ar-only">البرنامج مقابل العملية (<bdi dir="ltr">Program vs. Process</bdi>)</span><span class="en-only">Program vs. Process Memory Layout</span></h3>
+          <ul>
+            <li><span class="ar-only"><strong>البرنامج (<bdi dir="ltr">Program</bdi>):</strong> كيان خامل (<bdi dir="ltr">Passive</bdi>) مخزن على القرص (ملف تنفيذي).</span><span class="en-only"><strong>Program:</strong> passive executable file stored on disk.</span></li>
+            <li><span class="ar-only"><strong>العملية (<bdi dir="ltr">Process</bdi>):</strong> برنامج قيد التنفيذ (<bdi dir="ltr">Active</bdi>) في الذاكرة وله <code>PC</code> و 4 أقسام: <strong>Text</strong> (الكود)، <strong>Data</strong> (المتغيرات العامة)، <strong>Heap</strong> (تخصيص ديناميكي ينمو لأعلى)، و <strong>Stack</strong> (المتغيرات المحلية وعناوين الرجوع ينمو لأسفل).</span><span class="en-only"><strong>Process:</strong> active program in execution with 4 sections: <strong>Text</strong> (code), <strong>Data</strong> (globals), <strong>Heap</strong> (dynamic alloc, grows up), and <strong>Stack</strong> (locals/return addrs, grows down).</span></li>
+          </ul>
+        </div>
+        <div class="sub-card">
+          <h3><span class="ar-only">محتويات <bdi dir="ltr">PCB</bdi> (بطاقة تعريف العملية)</span><span class="en-only">Process Control Block (PCB) Contents</span></h3>
+          <ul>
+            <li><span class="ar-only">حالة العملية (<bdi dir="ltr">Process State</bdi>) ورقم العملية (<code>PID</code>).</span><span class="en-only">Process state &amp; Process ID (<code>PID</code>).</span></li>
+            <li><span class="ar-only"><strong>عداد البرنامج (<bdi dir="ltr">Program Counter</bdi>)</strong> + <strong>سجلات المعالج (<bdi dir="ltr">CPU Registers</bdi>)</strong> — تنحفظ عند الـ <bdi dir="ltr">Context Switch</bdi>!</span><span class="en-only"><strong>Program Counter (PC)</strong> + <strong>CPU Registers</strong> (saved/restored on Context Switch).</span></li>
+            <li><span class="ar-only">معلومات الجدولة (الأولوية)، إدارة الذاكرة (جداول الصفحات)، الحسابات، وحالة ملفات <bdi dir="ltr">I/O</bdi> المفتوحة.</span><span class="en-only">CPU-scheduling info (priority), memory-management info (page tables), accounting, and open I/O files.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Silberschatz Fig 3.1: Process in Memory -->
+      <div style="overflow-x:auto; direction:ltr; margin-top:14px;">
+        <svg viewBox="0 0 740 198" xmlns="http://www.w3.org/2000/svg" style="width:100%; max-width:740px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <rect x="4" y="4" width="732" height="190" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <text x="195" y="23" text-anchor="middle" fill="var(--cyan-ink)" font-size="10.5" font-weight="800">SILBERSCHATZ FIG 3.1 · PROCESS IN MEMORY</text>
+          <text x="86" y="42" text-anchor="end" fill="var(--ink-muted)" font-size="9.5">max</text>
+          <text x="86" y="176" text-anchor="end" fill="var(--ink-muted)" font-size="9.5">0</text>
+          <rect x="96" y="34" width="200" height="32" fill="var(--bg-card)" stroke="var(--red)" stroke-width="1.8"/><text x="196" y="54" text-anchor="middle" fill="var(--red-ink)" font-size="11" font-weight="700">Stack (↓ grows down)</text>
+          <rect x="96" y="66" width="200" height="24" fill="var(--bg-inset)" stroke="var(--border)" stroke-dasharray="4 3"/><text x="196" y="82" text-anchor="middle" fill="var(--ink-muted)" font-size="9">free space (↓ / ↑)</text>
+          <rect x="96" y="90" width="200" height="30" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="1.8"/><text x="196" y="109" text-anchor="middle" fill="var(--amber-ink)" font-size="11" font-weight="700">Heap (↑ grows up)</text>
+          <rect x="96" y="120" width="200" height="28" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="196" y="138" text-anchor="middle" fill="var(--cyan-ink)" font-size="11" font-weight="700">Data (global vars)</text>
+          <rect x="96" y="148" width="200" height="30" fill="var(--bg-card)" stroke="var(--green)" stroke-width="1.8"/><text x="196" y="167" text-anchor="middle" fill="var(--green-ink)" font-size="11" font-weight="700">Text (program code)</text>
+          <!-- Right: 5-State Exact Transition Labels -->
+          <line x1="350" y1="18" x2="350" y2="180" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+          <text x="545" y="23" text-anchor="middle" fill="var(--green-ink)" font-size="10.5" font-weight="800">EXACT 5-STATE TRANSITION LABELS</text>
+          <text x="372" y="52" fill="var(--ink)" font-size="10">1) New → Ready: <tspan fill="var(--green-ink)" font-weight="700">admitted</tspan></text>
+          <text x="372" y="74" fill="var(--ink)" font-size="10">2) Ready → Running: <tspan fill="var(--green-ink)" font-weight="700">scheduler dispatch</tspan></text>
+          <text x="372" y="96" fill="var(--ink)" font-size="10">3) Running → Ready: <tspan fill="var(--amber-ink)" font-weight="700">interrupt (quantum expired)</tspan></text>
+          <text x="372" y="118" fill="var(--ink)" font-size="10">4) Running → Waiting: <tspan fill="var(--red-ink)" font-weight="700">I/O or event wait</tspan></text>
+          <text x="372" y="140" fill="var(--ink)" font-size="10">5) Waiting → Ready: <tspan fill="var(--cyan-ink)" font-weight="700">I/O or event completion</tspan></text>
+          <text x="372" y="162" fill="var(--ink)" font-size="10">6) Running → Terminated: <tspan fill="var(--red-ink)" font-weight="700">exit</tspan></text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 02: INTERACTIVE 5-STATE PROCESS LIFECYCLE & CONTEXT SWITCH SIMULATOR -->
+    <section class="sec-card" id="sec-proc-sim">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">02</span>
+          <h2>
+            <span class="ar-only">محاكي حالات العملية الخمس وتبديل السياق (<bdi dir="ltr">5-State Process &amp; Context Switch</bdi>)</span>
+            <span class="en-only">Interactive 5-State Process Lifecycle &amp; Context Switch Monitor</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="pretrain-card">
+        <div class="pretrain-title">
+          <span class="ar-only">⚡ بطاقة التهيئة السريعة (الألوان الدلالية لحالات النواة)</span>
+          <span class="en-only">⚡ 60-Second Pre-Training: Kernel State Color Semantics</span>
+        </div>
+        <div class="legend-chips">
+          <span class="legend-chip"><span class="chip-swatch" style="background:var(--green);"></span><code>Running</code> <span class="ar-only">(تنفيذ حي على المعالج)</span><span class="en-only">(Executing on CPU)</span></span>
+          <span class="legend-chip"><span class="chip-swatch" style="background:var(--amber);"></span><code>Ready</code> <span class="ar-only">(جاهز بالطابور ينتظر المعالج)</span><span class="en-only">(Waiting in Ready Queue)</span></span>
+          <span class="legend-chip"><span class="chip-swatch" style="background:var(--cyan);"></span><code>Waiting</code> <span class="ar-only">(ينتظر I/O أو حدث)</span><span class="en-only">(Blocked on I/O or Event)</span></span>
+          <span class="legend-chip"><span class="chip-swatch" style="background:var(--red);"></span><code>Terminated</code> <span class="ar-only">(انتهت العملية)</span><span class="en-only">(Finished)</span></span>
+        </div>
+      </div>
+
+      <div class="sim-shell" id="sim-proc">
+        <div class="sim-toolbar">
+          <div class="sim-btn-row">
+            <button type="button" class="btn btn-primary" id="p1-mode-demo" aria-pressed="true"><span class="ar-only">ورّني أول</span><span class="en-only">Watch Demo</span></button>
+            <button type="button" class="btn" id="p1-mode-diy" aria-pressed="false"><span class="ar-only">جرّب بيدك</span><span class="en-only">Run Yourself</span></button>
+          </div>
+          <div class="sim-btn-row">
+            <button type="button" class="btn" id="p1-play-btn"><span class="ar-only">▶ تشغيل تلقائي</span><span class="en-only">▶ Auto-Run</span></button>
+            <button type="button" class="btn" id="p1-reset-btn"><span class="ar-only">إعادة</span><span class="en-only">Reset</span></button>
+            <button type="button" class="btn" id="p1-rand-btn">🎲 <span class="ar-only">تحدي عشوائي</span><span class="en-only">Random Drill</span></button>
+          </div>
+        </div>
+
+        <div class="ux-hint-bar" id="p1-ux-bar"></div>
+
+        <div class="sim-stage">
+          <div class="pcb-strip" id="p1-pcb"></div>
+          <svg id="p1-svg" class="sim-canvas" viewBox="0 0 740 270" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="sim-btn-row" id="p1-events" style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);"></div>
+        </div>
+        <div class="sim-log" id="p1-log"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: SCHEDULERS, IPC & THREADS -->
+    <section class="sec-card" id="sec-threads">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">03</span>
+          <h2>
+            <span class="ar-only">المجدولات الثلاثة، التواصل بين العمليات (<bdi dir="ltr">IPC</bdi>)، ونماذج الخيوط (<bdi dir="ltr">Threads</bdi>)</span>
+            <span class="en-only">Schedulers, Interprocess Communication (IPC) &amp; Multithreading Models</span>
+          </h2>
+        </div>
+      </div>
+
+      <table class="swiss-table">
+        <thead>
+          <tr>
+            <th><span class="ar-only">المجدول / النموذج</span><span class="en-only">Scheduler / Model</span></th>
+            <th><span class="ar-only">الوظيفة والخصائص بالاختبار</span><span class="en-only">Exam Role &amp; Key Distinction</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Long-Term Scheduler (Job)</strong></td>
+            <td><span class="ar-only">يختار العمليات من القرص للذاكرة؛ يتحكم في <strong>درجة تعدد البرمجة (<bdi dir="ltr">Degree of Multiprogramming</bdi>)</strong> ويوازن بين <bdi dir="ltr">I/O-bound</bdi> و <bdi dir="ltr">CPU-bound</bdi>. يشتغل ببطء (ثواني/دقائق).</span><span class="en-only">Admits jobs from disk to memory; controls <strong>degree of multiprogramming</strong> and balances I/O-bound vs CPU-bound mix (slow: sec/min).</span></td>
+          </tr>
+          <tr>
+            <td><strong>Short-Term Scheduler (CPU)</strong></td>
+            <td><span class="ar-only">يختار العملية الجاية من <code>Ready Queue</code> ويعطيها المعالج. لازم يكون <strong>سريع جدا</strong> (مللي ثواني).</span><span class="en-only">Selects next Ready process for CPU; invoked very frequently (milliseconds) — must be extremely fast.</span></td>
+          </tr>
+          <tr>
+            <td><strong>Medium-Term Scheduler</strong></td>
+            <td><span class="ar-only">يسوي <strong><bdi dir="ltr">Swapping</bdi></strong> (يطلع عملية مؤقتا للقرص ويرجعها لاحقا لتخفيف ضغط الذاكرة).</span><span class="en-only">Performs <strong>swapping</strong> (partially removes &amp; reloads processes to reduce multiprogramming load).</span></td>
+          </tr>
+          <tr>
+            <td><strong>IPC: Shared Memory vs Message Passing</strong></td>
+            <td><span class="ar-only"><strong>Shared Memory:</strong> أسرع (يحتاج النواة بس وقت الإنشاء)، مسؤولية التزامن على المبرمج. <strong>Message Passing:</strong> أسهل للبيانات الصغيرة والأنظمة الموزعة، كل رسالة تمر عبر النواة (<code>send/receive</code>).</span><span class="en-only"><strong>Shared Memory:</strong> faster (kernel needed only at setup). <strong>Message Passing:</strong> easier for distributed/small data; every send/receive uses kernel syscalls.</span></td>
+          </tr>
+          <tr>
+            <td><strong>Threads: Shared vs Private</strong></td>
+            <td><span class="ar-only">الخيوط في نفس العملية <strong>تتشارك</strong>: <code>Code, Data, Open Files</code>. وكل خيط له <strong>خاص فيه</strong>: <code>Registers, Stack, PC</code>!</span><span class="en-only">Threads in one process <strong>share</strong> Code, Data &amp; Files; each thread has its <strong>own</strong> Registers, Stack &amp; PC!</span></td>
+          </tr>
+          <tr>
+            <td><strong>Multithreading Models</strong></td>
+            <td><span class="ar-only"><strong>Many-to-One:</strong> خيط واحد يسوي blocking يوقف الكل وما فيه توازي على متعدد الأنوية. <strong>One-to-One:</strong> توازي حقيقي (Linux/Windows). <strong>Many-to-Many:</strong> يجمع مرونة الاثنين.</span><span class="en-only"><strong>Many-to-One:</strong> 1 blocking call blocks all; no multicore parallelism. <strong>One-to-One:</strong> true concurrency (Linux/Windows). <strong>Many-to-Many:</strong> multiplexes M user threads onto N kernel threads.</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Silberschatz Multithreading Models SVG -->
+      <div style="overflow-x:auto; direction:ltr; margin-top:14px;">
+        <svg viewBox="0 0 740 162" xmlns="http://www.w3.org/2000/svg" style="width:100%; max-width:740px; display:block; margin-inline:auto; font-family:var(--font-mono);">
+          <rect x="4" y="4" width="732" height="154" rx="4" fill="var(--bg-inset)" stroke="var(--border-strong)"/>
+          <!-- Many-to-One -->
+          <text x="126" y="23" text-anchor="middle" fill="var(--amber-ink)" font-size="10.5" font-weight="800">1) MANY-TO-ONE</text>
+          <circle cx="76" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="76" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U1</text>
+          <circle cx="126" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="126" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U2</text>
+          <circle cx="176" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="176" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U3</text>
+          <line x1="76" y1="66" x2="126" y2="104" stroke="var(--amber)" stroke-width="1.8"/>
+          <line x1="126" y1="66" x2="126" y2="104" stroke="var(--amber)" stroke-width="1.8"/>
+          <line x1="176" y1="66" x2="126" y2="104" stroke="var(--amber)" stroke-width="1.8"/>
+          <circle cx="126" cy="118" r="14" fill="var(--bg-card)" stroke="var(--amber)" stroke-width="2"/><text x="126" y="122" text-anchor="middle" fill="var(--amber-ink)" font-size="9.5" font-weight="700">K1</text>
+          <text x="126" y="149" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">1 blocks ⇒ all block</text>
+          <!-- One-to-One -->
+          <line x1="250" y1="18" x2="250" y2="146" stroke="var(--border)" stroke-dasharray="4 3"/>
+          <text x="370" y="23" text-anchor="middle" fill="var(--green-ink)" font-size="10.5" font-weight="800">2) ONE-TO-ONE (Linux/Win)</text>
+          <circle cx="320" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="320" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U1</text>
+          <circle cx="370" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="370" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U2</text>
+          <circle cx="420" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="420" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U3</text>
+          <line x1="320" y1="66" x2="320" y2="104" stroke="var(--green)" stroke-width="1.8"/>
+          <line x1="370" y1="66" x2="370" y2="104" stroke="var(--green)" stroke-width="1.8"/>
+          <line x1="420" y1="66" x2="420" y2="104" stroke="var(--green)" stroke-width="1.8"/>
+          <circle cx="320" cy="118" r="13" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/><text x="320" y="122" text-anchor="middle" fill="var(--green-ink)" font-size="9">K1</text>
+          <circle cx="370" cy="118" r="13" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/><text x="370" y="122" text-anchor="middle" fill="var(--green-ink)" font-size="9">K2</text>
+          <circle cx="420" cy="118" r="13" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/><text x="420" y="122" text-anchor="middle" fill="var(--green-ink)" font-size="9">K3</text>
+          <text x="370" y="149" text-anchor="middle" fill="var(--green-ink)" font-size="8.5">True multicore parallelism</text>
+          <!-- Many-to-Many -->
+          <line x1="490" y1="18" x2="490" y2="146" stroke="var(--border)" stroke-dasharray="4 3"/>
+          <text x="614" y="23" text-anchor="middle" fill="var(--cyan-ink)" font-size="10.5" font-weight="800">3) MANY-TO-MANY (M:N)</text>
+          <circle cx="554" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="554" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U1</text>
+          <circle cx="594" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="594" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U2</text>
+          <circle cx="634" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="634" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U3</text>
+          <circle cx="674" cy="54" r="12" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="1.8"/><text x="674" y="58" text-anchor="middle" fill="var(--ink)" font-size="9">U4</text>
+          <line x1="554" y1="66" x2="574" y2="104" stroke="var(--cyan)" stroke-width="1.6"/>
+          <line x1="594" y1="66" x2="574" y2="104" stroke="var(--cyan)" stroke-width="1.6"/>
+          <line x1="594" y1="66" x2="654" y2="104" stroke="var(--cyan)" stroke-width="1.6"/>
+          <line x1="634" y1="66" x2="654" y2="104" stroke="var(--cyan)" stroke-width="1.6"/>
+          <line x1="674" y1="66" x2="654" y2="104" stroke="var(--cyan)" stroke-width="1.6"/>
+          <circle cx="574" cy="118" r="13" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/><text x="574" y="122" text-anchor="middle" fill="var(--cyan-ink)" font-size="9">K1</text>
+          <circle cx="654" cy="118" r="13" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/><text x="654" y="122" text-anchor="middle" fill="var(--cyan-ink)" font-size="9">K2</text>
+          <text x="614" y="149" text-anchor="middle" fill="var(--ink-muted)" font-size="8.5">Multiplex M user onto N kernel</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 04: SINGLE-SLIDE TRAPS -->
+    <section class="sec-card" id="sec-traps">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num is-trap">TRAPS</span>
+          <h2><span class="ar-only">فخاخ الشريحة الواحدة وحواشي السلايدات</span><span class="en-only">Single-Slide Traps &amp; Exam Footnotes</span></h2>
+        </div>
+      </div>
+
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 1 — ما فيه انتقال مباشر من <code>Waiting</code> إلى <code>Running</code>!</span><span class="en-only">Trap 1 — NO Direct Transition from Waiting → Running!</span></strong>
+        <span class="ar-only">لما يخلص الـ <bdi dir="ltr">I/O</bdi>، العملية ما تروح مباشرة للمعالج! لازم ترجع أولا إلى طابور <code>Ready</code> وتنتظر الـ <bdi dir="ltr">Short-Term Scheduler</bdi> يعطيها المعالج.</span>
+        <span class="en-only">When I/O completes, a process NEVER jumps straight to Running — it MUST return to the <code>Ready</code> queue first!</span>
+      </div>
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 2 — <bdi dir="ltr">Context Switch</bdi> وقت ضائع بالكامل (<bdi dir="ltr">Pure Overhead</bdi>):</span><span class="en-only">Trap 2 — Context Switch is Pure Overhead:</span></strong>
+        <span class="ar-only">أثناء حفظ حالة العملية القديمة في <code>PCB0</code> وتحميل <code>PCB1</code>، النظام ما ينجز أي شغل مفيد للمستخدم، وسرعته تعتمد على دعم العتاد.</span>
+        <span class="en-only">During a context switch (saving PCB0 &amp; reloading PCB1), the system performs zero useful user work; time is hardware-dependent.</span>
+      </div>
+      <div class="trap-card">
+        <strong><span class="ar-only">فخ 3 — العملية <bdi dir="ltr">I/O-bound</bdi> مقابل <bdi dir="ltr">CPU-bound</bdi>:</span><span class="en-only">Trap 3 — I/O-bound vs CPU-bound Mix:</span></strong>
+        <span class="ar-only"><code>I/O-bound</code> تقضي أغلب وقتها بالـ I/O مع فترات CPU قصيرة كثيرة؛ <code>CPU-bound</code> تقضي أغلب وقتها بالحسابات بفترات CPU طويلة قليلة.</span>
+        <span class="en-only">I/O-bound = many short CPU bursts; CPU-bound = few very long CPU bursts.</span>
+      </div>
+
+      <div class="self-explain">
+        <p style="margin:0 0 8px; font-weight:800;"><span class="ar-only">🤔 سؤال «ليش؟»:</span><span class="en-only">🤔 Self-Explanation "Why?" Prompt:</span></p>
+        <p style="margin:0 0 10px;"><span class="ar-only">ليش لازم كل خيط (<bdi dir="ltr">Thread</bdi>) يكون له <code>Stack</code> و <code>PC</code> مستقلين رغم إنه يتشارك الـ <code>Heap</code> والكود مع إخوانه؟</span><span class="en-only">Why must every thread own a private Stack and PC even though it shares Code, Data, and Heap?</span></p>
+        <button type="button" class="btn" data-reveal-target="os01-why"><span class="ar-only">اكشف الإجابة</span><span class="en-only">Reveal Answer</span></button>
+        <div class="self-explain-ans" id="os01-why" hidden>
+          <span class="ar-only">لأن كل خيط ينفذ سطر مختلف من الكود بنفس اللحظة (فيحتاج <code>PC</code> مستقل) ويستدعي دوال مختلفة بمتغيرات محلية خاصة فيه (فيحتاج <code>Stack</code> مستقل عشان ما تتداخل استدعاءات الدوال وتخرب عناوين الرجوع).</span>
+          <span class="en-only">Each thread executes a different instruction stream (needing its own PC) and its own nested function-call frames and local variables (needing a private Stack so call frames never corrupt each other).</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 05: FLASHCARDS & MCQS -->
+    <section class="sec-card" id="sec-practice">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num">05</span>
+          <h2><span class="ar-only">بطاقات المراجعة وأسئلة الاختبار</span><span class="en-only">Flashcards &amp; Instant-Graded MCQs</span></h2>
+        </div>
+      </div>
+
+      <div class="flashcard-grid" style="margin-bottom:20px;">
+        <div class="flashcard">
+          <div><strong><span class="ar-only">وش قيمة Mode Bit لوضع النواة مقابل المستخدم؟</span><span class="en-only">Mode Bit for Kernel vs User?</span></strong></div>
+          <div class="fc-back"><span class="ar-only"><code>0</code> = وضع النواة (<bdi dir="ltr">Kernel</bdi>)، و <code>1</code> = وضع المستخدم (<bdi dir="ltr">User</bdi>).</span><span class="en-only"><code>0</code> = Kernel Mode, <code>1</code> = User Mode.</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+        <div class="flashcard">
+          <div><strong><span class="ar-only">وش اللي يتحكم فيه Long-Term Scheduler؟</span><span class="en-only">What does the Long-Term Scheduler control?</span></strong></div>
+          <div class="fc-back"><span class="ar-only">يتحكم في <strong>درجة تعدد البرمجة (<bdi dir="ltr">Degree of Multiprogramming</bdi>)</strong>.</span><span class="en-only">Controls the <strong>degree of multiprogramming</strong>.</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+        <div class="flashcard">
+          <div><strong><span class="ar-only">وش يتشارك فيه الخيوط داخل نفس العملية؟</span><span class="en-only">What do sibling threads share?</span></strong></div>
+          <div class="fc-back"><span class="ar-only">يتشاركون <code>Code, Data, Open Files</code>؛ ويستقل كل خيط بـ <code>PC, Registers, Stack</code>.</span><span class="en-only">Share Code, Data &amp; Open Files; private PC, Registers &amp; Stack.</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+        <div class="flashcard">
+          <div><strong><span class="ar-only">أيهما أسرع في IPC: الذاكرة المشتركة أم تمرير الرسائل؟</span><span class="en-only">Faster IPC: Shared Memory or Message Passing?</span></strong></div>
+          <div class="fc-back"><span class="ar-only"><strong>Shared Memory</strong> أسرع لأنها تحتاج النواة وقت الإعداد فقط، بعدها القراءة/الكتابة بسرعة الذاكرة مباشرة.</span><span class="en-only"><strong>Shared Memory</strong> is faster (kernel needed only at setup; afterward direct memory speeds).</span></div>
+          <div class="fc-hint"><span class="ar-only">اضغط للقلب</span><span class="en-only">Click to flip</span></div>
+        </div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">1) لما عملية في حالة <code>Waiting</code> تخلص عملية الإدخال والإخراج (<bdi dir="ltr">I/O Complete</bdi>)، لأي حالة تنتقل؟</span><span class="en-only">1) When a Waiting process completes its I/O event, which state does it move to?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="0">Running</button>
+          <button type="button" class="mcq-opt" data-correct="1">Ready</button>
+          <button type="button" class="mcq-opt" data-correct="0">New</button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! ترجع أولا لطابور <code>Ready</code> ولا تنتقل أبدا مباشرة إلى <code>Running</code>.</span><span class="en-only">Correct! It always enters the <code>Ready</code> queue first.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">2) أي من المكونات التالية <strong>خاص بكل خيط (<bdi dir="ltr">Private per Thread</bdi>)</strong> ولا يتشارك فيه مع بقية الخيوط؟</span><span class="en-only">2) Which resource is PRIVATE to each thread (not shared across threads in the same process)?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="0">Code &amp; Global Data</button>
+          <button type="button" class="mcq-opt" data-correct="1">Stack &amp; Registers</button>
+          <button type="button" class="mcq-opt" data-correct="0">Open Files</button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">ممتاز! كل خيط يحتاج <code>Stack</code> و <code>Registers</code> و <code>PC</code> خاصة فيه.</span><span class="en-only">Spot on! Stack, Registers, and PC are private per thread.</span></div>
+      </div>
+
+      <div class="mcq-card">
+        <p class="mcq-q"><span class="ar-only">3) في نموذج <code>Many-to-One</code> للخيوط، وش يصير لو خيط مستخدم واحد استدعى دالة <code>Blocking System Call</code>؟</span><span class="en-only">3) In the Many-to-One multithreading model, what happens if one user thread makes a blocking system call?</span></p>
+        <div class="mcq-opts">
+          <button type="button" class="mcq-opt" data-correct="1"><span class="ar-only">العملية كلها تتوقف (<bdi dir="ltr">Entire process blocks</bdi>)</span><span class="en-only">The entire process blocks</span></button>
+          <button type="button" class="mcq-opt" data-correct="0"><span class="ar-only">باقي الخيوط تكمل على أنوية ثانية</span><span class="en-only">Other threads keep running on other cores</span></button>
+          <button type="button" class="mcq-opt" data-correct="0"><span class="ar-only">يتحول تلقائيا إلى One-to-One</span><span class="en-only">Auto-upgrades to One-to-One</span></button>
+        </div>
+        <div class="mcq-exp" hidden><span class="ar-only">صح! لأن النواة تشوف خيط نواة واحد فقط، فأي حظر يوقف كل الخيوط الأخرى.</span><span class="en-only">Correct! All user threads map to a single kernel thread, so one blocking call blocks all.</span></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:18px;">
+        <button type="button" class="btn" data-mark-mastered="ch01">✓ <span class="ar-only">علّم الفصل 01 كمتقن (100%)</span><span class="en-only">Mark Chapter 01 Mastered</span></button>
+        <a class="btn btn-primary" href="ch02-cpu-scheduling.html"><span class="ar-only">التالي: الفصل 02 · جدولة المعالج ←</span><span class="en-only">Next: Ch 02 · CPU Scheduling →</span></a>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>CPCS 361 · Chapter 01 · OS Intro, Processes &amp; Threads</span>
+      <span>100% Offline · Kernel Spec Monitor</span>
+    </footer>
+  </main>
+
+  <script src="../os-ui.js"></script>
+  <script src="sim-ch01.js"></script>
+</body>
+</html>
